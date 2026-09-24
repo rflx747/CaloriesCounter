@@ -1,0 +1,13 @@
+namespace CaloriesCounter.Api.Models;
+
+public class User
+{
+    public int Id { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    
+    public double DailyCaloriesGoal { get; set; }
+    public double DailyProteinGoal { get; set; }
+    public double DailyFatGoal { get; set; }
+    public double DailyCarbsGoal { get; set; }
+}
