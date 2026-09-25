@@ -1,0 +1,67 @@
+using System.Security.Claims;
+using CaloriesCounter.Api.Data;
+using CaloriesCounter.Api.DTOs;
+using Microsoft.EntityFrameworkCore;
+
+namespace CaloriesCounter.Api.Endpoints;
+
+public static class ProfileEndpoints
+{
+    public static void MapProfileEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/profile").RequireAuthorization();
+
+        group.MapPost("/calculate", async (UserProfileDto dto, ClaimsPrincipal principal, AppDbContext db) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
+
+            var user = await db.Users.FindAsync(userId);
+            if (user == null) return Results.NotFound();
+
+            double bmr = (10 * dto.WeightKg) + (6.25 * dto.HeightCm) - (5 * dto.Age);
+            bmr = char.ToUpper(dto.Gender) == 'M' ? bmr + 5 : bmr - 161;
+            double tdee = bmr * dto.ActivityMultiplier;
+
+            double targetCalories = tdee;
+            double proteinPerKg = 1.8;
+            double fatPerKg = 1.0;
+
+            switch (dto.Goal.ToLower())
+            {
+                case "cut":
+                    targetCalories = tdee * 0.85;
+                    proteinPerKg = 2.0;
+                    fatPerKg = 0.9;
+                    break;
+                case "bulk":
+                    targetCalories = tdee * 1.15;
+                    proteinPerKg = 2.0;
+                    fatPerKg = 1.2;
+                    break;
+            }
+
+            user.DailyCaloriesGoal = Math.Round(targetCalories);
+            user.DailyProteinGoal = Math.Round(dto.WeightKg * proteinPerKg);
+            user.DailyFatGoal = Math.Round(dto.WeightKg * fatPerKg);
+            
+            double usedCalories = (user.DailyProteinGoal * 4.0) + (user.DailyFatGoal * 9.0);
+            user.DailyCarbsGoal = (targetCalories - usedCalories) / 4.0;
+
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new
+            {
+                Message = "Profile goals successfully calculated and saved",
+                GoalApplied = dto.Goal,
+                Goals = new 
+                {
+                    Calories = Math.Round(user.DailyCaloriesGoal),
+                    Protein = Math.Round(user.DailyProteinGoal),
+                    Fat = Math.Round(user.DailyFatGoal),
+                    Carbs = Math.Round(user.DailyCarbsGoal)
+                }
+            });
+        });
+    }
+}

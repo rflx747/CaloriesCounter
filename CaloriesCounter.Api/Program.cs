@@ -64,5 +64,6 @@ app.UseAuthorization();
 app.MapAuthEndpoints(jwtKey);
 app.MapProductEndpoints();
 app.MapMealEndpoints();
+app.MapProfileEndpoints();
 
 app.Run();

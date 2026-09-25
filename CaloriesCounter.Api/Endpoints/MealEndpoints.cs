@@ -57,15 +57,27 @@ public static class MealEndpoints
             return Results.Ok(new
             {
                 Date = targetDate,
-                Consumed = new { Calories = totalCalories, Protein = totalProtein, Fat = totalFat, Carbs = totalCarbs },
+                Consumed = new 
+                { 
+                    Calories = Math.Round(totalCalories), 
+                    Protein = Math.Round(totalProtein, 1), 
+                    Fat = Math.Round(totalFat, 1), 
+                    Carbs = Math.Round(totalCarbs, 1) 
+                },
                 Remaining = new
                 {
-                    Calories = user.DailyCaloriesGoal - totalCalories,
-                    Protein = user.DailyProteinGoal - totalProtein,
-                    Fat = user.DailyFatGoal - totalFat,
-                    Carbs = user.DailyCarbsGoal - totalCarbs
+                    Calories = Math.Round(user.DailyCaloriesGoal - totalCalories),
+                    Protein = Math.Round(user.DailyProteinGoal - totalProtein, 1),
+                    Fat = Math.Round(user.DailyFatGoal - totalFat, 1),
+                    Carbs = Math.Round(user.DailyCarbsGoal - totalCarbs, 1)
                 },
-                Meals = logs.Select(m => new { m.Id, ProductName = m.Product!.Name, m.Grams, Calories = m.Product!.Calories * m.Grams / 100.0 })
+                Meals = logs.Select(m => new 
+                { 
+                    m.Id, 
+                    ProductName = m.Product!.Name, 
+                    m.Grams, 
+                    Calories = Math.Round(m.Product!.Calories * m.Grams / 100.0) 
+                })
             });
         });
 
