@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using CaloriesCounter.Api.Models;
 
-namespace CaloriesCounter.Api;
+namespace CaloriesCounter.Api.Data;
 
 public class AppDbContext : DbContext
 {

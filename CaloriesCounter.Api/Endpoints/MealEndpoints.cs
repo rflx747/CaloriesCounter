@@ -1,0 +1,88 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using CaloriesCounter.Api.Data;
+using CaloriesCounter.Api.DTOs;
+using CaloriesCounter.Api.Models;
+
+namespace CaloriesCounter.Api.Endpoints;
+
+public static class MealEndpoints
+{
+    public static void MapMealEndpoints(this WebApplication app)
+    {
+        var group = app.MapGroup("/api/meals").RequireAuthorization();
+
+        group.MapPost("/", async (MealLogCreateDto dto, ClaimsPrincipal principal, AppDbContext db) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
+
+            var product = await db.Products.FindAsync(dto.ProductId);
+            if (product == null) return Results.NotFound();
+
+            var mealLog = new MealLog
+            {
+                UserId = userId,
+                ProductId = dto.ProductId,
+                Grams = dto.Grams,
+                ConsumedAt = DateTime.UtcNow.Date
+            };
+
+            db.MealLogs.Add(mealLog);
+            await db.SaveChangesAsync();
+
+            return Results.Ok(mealLog.Id);
+        });
+
+        group.MapGet("/", async (DateTime? date, ClaimsPrincipal principal, AppDbContext db) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
+
+            var user = await db.Users.FindAsync(userId);
+            if (user == null) return Results.NotFound();
+
+            var targetDate = date?.Date ?? DateTime.UtcNow.Date;
+
+            var logs = await db.MealLogs
+                .Include(m => m.Product)
+                .Where(m => m.UserId == userId && m.ConsumedAt == targetDate)
+                .ToListAsync();
+
+            var totalCalories = logs.Sum(m => m.Product!.Calories * m.Grams / 100.0);
+            var totalProtein = logs.Sum(m => m.Product!.Protein * m.Grams / 100.0);
+            var totalFat = logs.Sum(m => m.Product!.Fat * m.Grams / 100.0);
+            var totalCarbs = logs.Sum(m => m.Product!.Carbs * m.Grams / 100.0);
+
+            return Results.Ok(new
+            {
+                Date = targetDate,
+                Consumed = new { Calories = totalCalories, Protein = totalProtein, Fat = totalFat, Carbs = totalCarbs },
+                Remaining = new
+                {
+                    Calories = user.DailyCaloriesGoal - totalCalories,
+                    Protein = user.DailyProteinGoal - totalProtein,
+                    Fat = user.DailyFatGoal - totalFat,
+                    Carbs = user.DailyCarbsGoal - totalCarbs
+                },
+                Meals = logs.Select(m => new { m.Id, ProductName = m.Product!.Name, m.Grams, Calories = m.Product!.Calories * m.Grams / 100.0 })
+            });
+        });
+
+        group.MapDelete("/{id}", async (int id, ClaimsPrincipal principal, AppDbContext db) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
+
+            var mealLog = await db.MealLogs.FindAsync(id);
+            if (mealLog == null) return Results.NotFound();
+            
+            if (mealLog.UserId != userId) return Results.Forbid();
+
+            db.MealLogs.Remove(mealLog);
+            await db.SaveChangesAsync();
+
+            return Results.Ok();
+        });
+    }
+}
