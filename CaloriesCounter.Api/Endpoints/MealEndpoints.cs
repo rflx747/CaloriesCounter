@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.DTOs;
 using CaloriesCounter.Api.Models;
+using FluentValidation;
 
 namespace CaloriesCounter.Api.Endpoints;
 
@@ -12,27 +13,37 @@ public static class MealEndpoints
     {
         var group = app.MapGroup("/api/meals").RequireAuthorization();
 
-        group.MapPost("/", async (MealLogCreateDto dto, ClaimsPrincipal principal, AppDbContext db) =>
+        group.MapPost("/", async (
+        MealLogCreateDto dto, 
+        IValidator<MealLogCreateDto> validator, 
+        ClaimsPrincipal principal, 
+        AppDbContext db) =>
         {
-            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
+        var validationResult = await validator.ValidateAsync(dto);
+        if (!validationResult.IsValid)
+        {
+            return Results.ValidationProblem(validationResult.ToDictionary());
+        }
 
-            var product = await db.Products.FindAsync(dto.ProductId);
-            if (product == null) return Results.NotFound();
+        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
 
-            var mealLog = new MealLog
-            {
-                UserId = userId,
-                ProductId = dto.ProductId,
-                Grams = dto.Grams,
-                ConsumedAt = DateTime.UtcNow.Date
-            };
+        var product = await db.Products.FindAsync(dto.ProductId);
+        if (product == null) return Results.NotFound("Product not found");
 
-            db.MealLogs.Add(mealLog);
-            await db.SaveChangesAsync();
+        var meal = new MealLog
+        {
+            UserId = userId,
+            ProductId = dto.ProductId,
+            Grams = dto.Grams,
+            ConsumedAt = DateTime.UtcNow.Date
+        };
 
-            return Results.Ok(mealLog.Id);
-        });
+        db.MealLogs.Add(meal);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(meal);
+    });
 
         group.MapGet("/", async (DateTime? date, ClaimsPrincipal principal, AppDbContext db) =>
         {

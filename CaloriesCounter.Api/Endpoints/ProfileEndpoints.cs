@@ -2,7 +2,7 @@ using System.Security.Claims;
 using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.DTOs;
 using Microsoft.EntityFrameworkCore;
-
+using FluentValidation;
 namespace CaloriesCounter.Api.Endpoints;
 
 public static class ProfileEndpoints
@@ -11,8 +11,13 @@ public static class ProfileEndpoints
     {
         var group = app.MapGroup("/api/profile").RequireAuthorization();
 
-        group.MapPost("/calculate", async (UserProfileDto dto, ClaimsPrincipal principal, AppDbContext db) =>
+        group.MapPost("/calculate", async (UserProfileDto dto, IValidator<UserProfileDto> validator, ClaimsPrincipal principal, AppDbContext db) =>
         {
+            var validationResult = await validator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+            {
+                return Results.ValidationProblem(validationResult.ToDictionary());
+            }
             var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
 
