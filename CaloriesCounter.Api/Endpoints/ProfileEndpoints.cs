@@ -46,12 +46,21 @@ public static class ProfileEndpoints
                     break;
             }
 
+            double baseWater = dto.WeightKg * 30.0;
+            double activityWaterBonus = 0;
+
+            if (dto.ActivityMultiplier >= 1.9) activityWaterBonus = 1200;
+            else if (dto.ActivityMultiplier >= 1.725) activityWaterBonus = 800;
+            else if (dto.ActivityMultiplier >= 1.55) activityWaterBonus = 500;
+            else if (dto.ActivityMultiplier >= 1.375) activityWaterBonus = 300;
+
+            user.DailyWaterGoal = (int)Math.Round(baseWater + activityWaterBonus);
             user.DailyCaloriesGoal = Math.Round(targetCalories);
             user.DailyProteinGoal = Math.Round(dto.WeightKg * proteinPerKg);
             user.DailyFatGoal = Math.Round(dto.WeightKg * fatPerKg);
             
             double usedCalories = (user.DailyProteinGoal * 4.0) + (user.DailyFatGoal * 9.0);
-            user.DailyCarbsGoal = (targetCalories - usedCalories) / 4.0;
+            user.DailyCarbsGoal = Math.Round((targetCalories - usedCalories)/ 4.0);
 
             await db.SaveChangesAsync();
 
@@ -60,7 +69,7 @@ public static class ProfileEndpoints
                 Message = "Profile goals successfully calculated and saved",
                 GoalApplied = dto.Goal,
                 Goals = new 
-                {
+                {   water = user.DailyWaterGoal,
                     Calories = Math.Round(user.DailyCaloriesGoal),
                     Protein = Math.Round(user.DailyProteinGoal),
                     Fat = Math.Round(user.DailyFatGoal),

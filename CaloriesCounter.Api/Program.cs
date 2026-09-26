@@ -67,5 +67,6 @@ app.MapAuthEndpoints(jwtKey);
 app.MapProductEndpoints();
 app.MapMealEndpoints();
 app.MapProfileEndpoints();
+app.MapWaterEndpoints();
 
 app.Run();

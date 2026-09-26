@@ -10,4 +10,5 @@ public class User
     public double DailyProteinGoal { get; set; }
     public double DailyFatGoal { get; set; }
     public double DailyCarbsGoal { get; set; }
+    public int DailyWaterGoal { get; set; } 
 }

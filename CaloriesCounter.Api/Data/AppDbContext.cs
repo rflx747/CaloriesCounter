@@ -10,4 +10,5 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<MealLog> MealLogs => Set<MealLog>();
+    public DbSet<WaterLog> WaterLogs { get; set; }
 }

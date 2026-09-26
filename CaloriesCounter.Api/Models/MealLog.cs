@@ -12,4 +12,5 @@ public class MealLog
 
     public double Grams { get; set; }
     public DateTime ConsumedAt { get; set; } = DateTime.UtcNow;
+    public MealType MealType { get; set; }
 }

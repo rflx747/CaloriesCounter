@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CaloriesCounter.Api.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialPostgres : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,7 +22,8 @@ namespace CaloriesCounter.Api.Migrations
                     Calories = table.Column<double>(type: "double precision", nullable: false),
                     Protein = table.Column<double>(type: "double precision", nullable: false),
                     Fat = table.Column<double>(type: "double precision", nullable: false),
-                    Carbs = table.Column<double>(type: "double precision", nullable: false)
+                    Carbs = table.Column<double>(type: "double precision", nullable: false),
+                    UserId = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -48,6 +49,21 @@ namespace CaloriesCounter.Api.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "WaterLogs",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<int>(type: "integer", nullable: false),
+                    Milliliters = table.Column<int>(type: "integer", nullable: false),
+                    ConsumedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_WaterLogs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "MealLogs",
                 columns: table => new
                 {
@@ -56,7 +72,8 @@ namespace CaloriesCounter.Api.Migrations
                     UserId = table.Column<int>(type: "integer", nullable: false),
                     ProductId = table.Column<int>(type: "integer", nullable: false),
                     Grams = table.Column<double>(type: "double precision", nullable: false),
-                    ConsumedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    ConsumedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    MealType = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -91,6 +108,9 @@ namespace CaloriesCounter.Api.Migrations
         {
             migrationBuilder.DropTable(
                 name: "MealLogs");
+
+            migrationBuilder.DropTable(
+                name: "WaterLogs");
 
             migrationBuilder.DropTable(
                 name: "Products");

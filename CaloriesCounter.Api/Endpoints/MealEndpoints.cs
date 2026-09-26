@@ -36,7 +36,8 @@ public static class MealEndpoints
             UserId = userId,
             ProductId = dto.ProductId,
             Grams = dto.Grams,
-            ConsumedAt = DateTime.UtcNow.Date
+            MealType = dto.MealType,
+            ConsumedAt = DateTime.UtcNow
         };
 
         db.MealLogs.Add(meal);
@@ -54,10 +55,11 @@ public static class MealEndpoints
             if (user == null) return Results.NotFound();
 
             var targetDate = date?.Date ?? DateTime.UtcNow.Date;
+            var nextDay = targetDate.AddDays(1);
 
             var logs = await db.MealLogs
                 .Include(m => m.Product)
-                .Where(m => m.UserId == userId && m.ConsumedAt == targetDate)
+                .Where(m => m.UserId == userId && m.ConsumedAt >= targetDate && m.ConsumedAt < nextDay)
                 .ToListAsync();
 
             var totalCalories = logs.Sum(m => m.Product!.Calories * m.Grams / 100.0);
@@ -67,7 +69,7 @@ public static class MealEndpoints
 
             return Results.Ok(new
             {
-                Date = targetDate,
+                Date = targetDate.ToString("yyyy-MM-dd"),
                 Consumed = new 
                 { 
                     Calories = Math.Round(totalCalories), 
@@ -82,12 +84,17 @@ public static class MealEndpoints
                     Fat = Math.Round(user.DailyFatGoal - totalFat, 1),
                     Carbs = Math.Round(user.DailyCarbsGoal - totalCarbs, 1)
                 },
-                Meals = logs.Select(m => new 
-                { 
-                    m.Id, 
-                    ProductName = m.Product!.Name, 
-                    m.Grams, 
-                    Calories = Math.Round(m.Product!.Calories * m.Grams / 100.0) 
+                Meals = logs.Select(m => new
+                {
+                    m.Id,
+                    ProductName = m.Product!.Name,
+                    m.Grams,
+                    Calories = Math.Round(m.Product.Calories * (m.Grams / 100.0)),
+                    Protein = Math.Round(m.Product.Protein * (m.Grams / 100.0)),
+                    Fat = Math.Round(m.Product.Fat * (m.Grams / 100.0)),
+                    Carbs = Math.Round(m.Product.Carbs * (m.Grams / 100.0)),
+                    MealType = m.MealType.ToString(),
+                    Time = m.ConsumedAt.ToString("HH:mm")
                 })
             });
         });

@@ -27,10 +27,10 @@ public static class AuthEndpoints
             {
                 Email = dto.Email,
                 PasswordHash = hashedPassword,
-                DailyCaloriesGoal = dto.DailyCaloriesGoal,
-                DailyProteinGoal = dto.DailyProteinGoal,
-                DailyFatGoal = dto.DailyFatGoal,
-                DailyCarbsGoal = dto.DailyCarbsGoal
+                DailyCaloriesGoal = 0,
+                DailyProteinGoal = 0,
+                DailyFatGoal = 0,
+                DailyCarbsGoal = 0
             };
 
             db.Users.Add(user);

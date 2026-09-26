@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CaloriesCounter.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260925132200_InitialPostgres")]
-    partial class InitialPostgres
+    [Migration("20260926171825_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -38,6 +38,9 @@ namespace CaloriesCounter.Api.Migrations
 
                     b.Property<double>("Grams")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("MealType")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("integer");
@@ -78,6 +81,9 @@ namespace CaloriesCounter.Api.Migrations
                     b.Property<double>("Protein")
                         .HasColumnType("double precision");
 
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.ToTable("Products");
@@ -114,6 +120,28 @@ namespace CaloriesCounter.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("CaloriesCounter.Api.Models.WaterLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Milliliters")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WaterLogs");
                 });
 
             modelBuilder.Entity("CaloriesCounter.Api.Models.MealLog", b =>
