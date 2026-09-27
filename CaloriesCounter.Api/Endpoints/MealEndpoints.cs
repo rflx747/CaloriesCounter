@@ -114,5 +114,42 @@ public static class MealEndpoints
 
             return Results.Ok();
         });
+
+    group.MapPost("/copy", async (CopyMealsDto dto, AppDbContext db, ClaimsPrincipal user) =>
+    {
+        var userId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var query = db.MealLogs
+            .Where(m => m.UserId == userId && m.ConsumedAt.Date == dto.FromDate.Date);
+
+        if (dto.FromMealType.HasValue)
+        {
+            query = query.Where(m => m.MealType == dto.FromMealType.Value);
+        }
+
+        var mealsToCopy = await query.ToListAsync();
+
+        if (!mealsToCopy.Any())
+        {
+            return Results.BadRequest(new { message = "No meal logs found for the selected criteria." });
+        }
+
+        var newMeals = mealsToCopy.Select(m => new MealLog
+        {
+            UserId = userId,
+            ProductId = m.ProductId,
+            Grams = m.Grams,
+            MealType = dto.ToMealType ?? m.MealType, 
+            ConsumedAt = dto.ToDate
+        }).ToList();
+
+        db.MealLogs.AddRange(newMeals);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(new 
+        { 
+            message = $"Successfully copied {newMeals.Count} meal logs.", 
+            copiedMeals = newMeals 
+        });
+    }).RequireAuthorization();
     }
 }

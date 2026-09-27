@@ -69,5 +69,6 @@ app.MapProductEndpoints();
 app.MapMealEndpoints();
 app.MapProfileEndpoints();
 app.MapWaterEndpoints();
+app.MapAnalyticsEndpoints();
 
 app.Run();
