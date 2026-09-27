@@ -56,5 +56,23 @@ public static class WaterEndpoints
                 Logs = logs.Select(w => new { w.Id, w.Milliliters, Time = w.ConsumedAt.ToString("HH:mm") })
             });
         });
+
+        group.MapDelete("/{id}", async (int id, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var userIdString = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdString, out var userId)) 
+                return Results.Unauthorized();
+
+            var waterLog = await db.WaterLogs
+                .FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId);
+
+            if (waterLog == null) 
+                return Results.NotFound(new { message = "Water log not found." });
+
+            db.WaterLogs.Remove(waterLog);
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new { message = "Water log deleted successfully." });
+        });
     }
 }

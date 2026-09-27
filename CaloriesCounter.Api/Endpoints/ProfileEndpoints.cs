@@ -77,5 +77,47 @@ public static class ProfileEndpoints
                 }
             });
         });
+
+        group.MapGet("/", async (ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var userIdString = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdString, out var userId)) 
+                return Results.Unauthorized();
+
+            var dbUser = await db.Users.FindAsync(userId);
+            if (dbUser == null) 
+                return Results.NotFound(new { message = "User not found." });
+
+            return Results.Ok(new
+            {
+                email = dbUser.Email,
+                dailyCaloriesGoal = dbUser.DailyCaloriesGoal,
+                dailyProteinGoal = dbUser.DailyProteinGoal,
+                dailyFatGoal = dbUser.DailyFatGoal,
+                dailyCarbsGoal = dbUser.DailyCarbsGoal,
+                dailyWaterGoal = dbUser.DailyWaterGoal
+            });
+        });
+
+        group.MapPut("/", async (UpdateGoalsDto dto, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var userIdString = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdString, out var userId)) 
+                return Results.Unauthorized();
+
+            var dbUser = await db.Users.FindAsync(userId);
+            if (dbUser == null) 
+                return Results.NotFound(new { message = "User not found." });
+
+            dbUser.DailyCaloriesGoal = dto.DailyCaloriesGoal;
+            dbUser.DailyProteinGoal = dto.DailyProteinGoal;
+            dbUser.DailyFatGoal = dto.DailyFatGoal;
+            dbUser.DailyCarbsGoal = dto.DailyCarbsGoal;
+            dbUser.DailyWaterGoal = dto.DailyWaterGoal;
+
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new { message = "Profile goals updated successfully." });
+        });
     }
 }
