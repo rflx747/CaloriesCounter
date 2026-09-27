@@ -6,6 +6,7 @@ using Microsoft.OpenApi.Models;
 using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.Endpoints;
 using FluentValidation;
+using CaloriesCounter.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +55,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddHttpClient();
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI(options =>
