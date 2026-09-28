@@ -151,5 +151,30 @@ public static class MealEndpoints
             copiedMeals = newMeals 
         });
     }).RequireAuthorization();
+
+        group.MapPut("/{id}", async (int id, MealLogCreateDto dto, IValidator<MealLogCreateDto> validator, AppDbContext db, ClaimsPrincipal user) => 
+        {
+            var validationResult = await validator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+                return Results.ValidationProblem(validationResult.ToDictionary());
+
+            var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var meal = await db.MealLogs.FindAsync(id);
+            
+            if (meal == null || meal.UserId != userId) 
+                return Results.NotFound("Record not found.");
+
+            meal.Grams = dto.Grams;
+            meal.MealType = dto.MealType;
+            
+            if (meal.ProductId != dto.ProductId)
+            {
+                var productExists = await db.Products.AnyAsync(p => p.Id == dto.ProductId);
+                if (!productExists) return Results.NotFound("Product not found.");
+                meal.ProductId = dto.ProductId;
+            }
+            await db.SaveChangesAsync();
+            return Results.Ok(meal);
+        });
     }
 }

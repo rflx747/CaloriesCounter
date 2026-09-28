@@ -31,14 +31,32 @@ public static class ProductEndpoints
             return Results.Ok(product.Id);
         }).RequireAuthorization();
 
-      group.MapGet("/search", async (string query, IHttpClientFactory clientFactory) =>
-      {
-        try
+      group.MapGet("/search", async (string query, IHttpClientFactory clientFactory, AppDbContext db) =>
         {
-            var client = clientFactory.CreateClient();
-            var apiKey = "z4ANNzL3QfKuvwd1mTpod3DTedsC63TcPJXPDPgu"; 
-            var encodedQuery = Uri.EscapeDataString(query);
-            
+            try 
+            {
+                var localProducts = await db.Products
+                    .Where(p => p.Name.ToLower().Contains(query.ToLower()))
+                    .Take(10)
+                    .Select(p => new 
+                    {
+                        name = p.Name,
+                        calories = p.Calories,
+                        protein = p.Protein,
+                        fat = p.Fat,
+                        carbs = p.Carbs
+                    })
+                    .ToListAsync();
+
+                if (localProducts.Any())
+                {
+                    return Results.Ok(localProducts);
+                }
+
+                var client = clientFactory.CreateClient();
+                var apiKey = "z4WNNzL3QfKuvwd1mTpod3DTedsC63TcP3XPDPgu";
+                var encodedQuery = Uri.EscapeDataString(query);
+                            
             var firstWord = query.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
 
             var url = $"https://api.nal.usda.gov/fdc/v1/foods/search?query={encodedQuery}&api_key={apiKey}&pageSize=50&dataType=Foundation,SR%20Legacy&requireAllWords=true";

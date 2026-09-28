@@ -11,4 +11,11 @@ public class AppDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<MealLog> MealLogs => Set<MealLog>();
     public DbSet<WaterLog> WaterLogs { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.SeedProducts();
+    }
 }
+
