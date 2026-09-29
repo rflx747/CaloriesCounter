@@ -11,60 +11,79 @@ public static class ProductEndpoints
     {
         var group = app.MapGroup("/api/products");
 
-        group.MapGet("/", async (AppDbContext db) => 
-            await db.Products.ToListAsync());
-
-        group.MapPost("/", async (CreateProductDto dto, AppDbContext db) =>
+        group.MapGet("/", async (System.Security.Claims.ClaimsPrincipal user, AppDbContext db) =>
         {
+            var userIdString = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            int.TryParse(userIdString, out var currentUserId);
+
+            return await db.Products
+                .Where(p => p.UserId == null || p.UserId == currentUserId)
+                .ToListAsync();
+        }).RequireAuthorization();
+
+        group.MapPost("/", async (CreateProductDto dto, System.Security.Claims.ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var userIdString = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdString, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
             var product = new Product
             {
                 Name = dto.Name,
                 Calories = dto.Calories,
                 Protein = dto.Protein,
                 Fat = dto.Fat,
-                Carbs = dto.Carbs
+                Carbs = dto.Carbs,
+                UserId = userId
             };
 
             db.Products.Add(product);
             await db.SaveChangesAsync();
 
-            return Results.Ok(product.Id);
+            return Results.Ok(product);
         }).RequireAuthorization();
 
-      group.MapGet("/search", async (string query, IHttpClientFactory clientFactory, AppDbContext db) =>
+    group.MapGet("/search", async (string query, System.Security.Claims.ClaimsPrincipal user, IHttpClientFactory clientFactory, AppDbContext db) =>
+    {
+        try 
         {
-            try 
-            {
-                var localProducts = await db.Products
-                    .Where(p => p.Name.ToLower().Contains(query.ToLower()))
-                    .Take(10)
-                    .Select(p => new 
-                    {
-                        name = p.Name,
-                        calories = p.Calories,
-                        protein = p.Protein,
-                        fat = p.Fat,
-                        carbs = p.Carbs
-                    })
-                    .ToListAsync();
-
-                if (localProducts.Any())
+            var userIdString = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            int.TryParse(userIdString, out var currentUserId);
+            var localProducts = await db.Products
+                .Where(p => (p.UserId == null || p.UserId == currentUserId) && p.Name.ToLower().Contains(query.ToLower()))
+                .Take(10)
+                .Select(p => new 
                 {
-                    return Results.Ok(localProducts);
-                }
+                    name = p.Name,
+                    calories = p.Calories,
+                    protein = p.Protein,
+                    fat = p.Fat,
+                    carbs = p.Carbs
+                })
+                .ToListAsync();
 
-                var client = clientFactory.CreateClient();
-                var apiKey = "z4WNNzL3QfKuvwd1mTpod3DTedsC63TcP3XPDPgu";
-                var encodedQuery = Uri.EscapeDataString(query);
-                            
+            if (localProducts.Any()) 
+            {
+                return Results.Ok(localProducts);
+            }
+            var client = clientFactory.CreateClient();
+            
+            client.DefaultRequestHeaders.Add("User-Agent", "CaloriesCounterApp/1.0");
+            
+            var apiKey = "gevp2dIiHTrEtHh6jkR6ECOOxqLe1iaC0CmNzRlP"; 
+            var encodedQuery = Uri.EscapeDataString(query);
             var firstWord = query.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
 
-            var url = $"https://api.nal.usda.gov/fdc/v1/foods/search?query={encodedQuery}&api_key={apiKey}&pageSize=50&dataType=Foundation,SR%20Legacy&requireAllWords=true";
-
+            var url = $"https://api.nal.usda.gov/fdc/v1/foods/search?query={encodedQuery}&pageSize=20&api_key={apiKey}";
+            
             var response = await client.GetFromJsonAsync<UsdaResponse>(url);
 
             if (response?.Foods == null || !response.Foods.Any())
+            {
                 return Results.NotFound(new { message = "Products not found." });
+            }
 
             var result = response.Foods
                 .Where(f => !string.IsNullOrWhiteSpace(f.Description))
@@ -73,7 +92,7 @@ public static class ProductEndpoints
                 .ThenBy(f => f.Description!.Length)
                 .Select(f => new
                 {
-                    name = f.Description,
+                    name = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(f.Description!.ToLower()),
                     calories = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Energy") && n.UnitName == "KCAL")?.Value ?? 0, 1),
                     protein = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Protein"))?.Value ?? 0, 1),
                     fat = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("lipid"))?.Value ?? 0, 1),
@@ -90,5 +109,6 @@ public static class ProductEndpoints
                 statusCode: 503);
         }
     }).RequireAuthorization();
+
     }
 }

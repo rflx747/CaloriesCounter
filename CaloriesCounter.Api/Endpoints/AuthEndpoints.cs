@@ -17,7 +17,9 @@ public static class AuthEndpoints
 
         group.MapPost("/register", async (UserRegisterDto dto, AppDbContext db) =>
         {
-            if (await db.Users.AnyAsync(u => u.Email == dto.Email))
+            var normalizedEmail = dto.Email.ToLower();
+
+            if (await db.Users.AnyAsync(u => u.Email == normalizedEmail))
                 return Results.BadRequest("Email already exists.");
 
             var salt = BCrypt.Net.BCrypt.GenerateSalt();
@@ -25,7 +27,7 @@ public static class AuthEndpoints
 
             var user = new User
             {
-                Email = dto.Email,
+                Email = normalizedEmail,
                 PasswordHash = hashedPassword,
                 DailyCaloriesGoal = 0,
                 DailyProteinGoal = 0,
@@ -41,7 +43,9 @@ public static class AuthEndpoints
 
         group.MapPost("/login", async (UserLoginDto dto, AppDbContext db) =>
         {
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+            var normalizedEmail = dto.Email.ToLower();
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+            
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 return Results.Unauthorized();
 
@@ -54,14 +58,16 @@ public static class AuthEndpoints
                     new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                     new Claim(ClaimTypes.Email, user.Email)
                 }),
-                Expires = DateTime.UtcNow.AddHours(2),
+                Expires = DateTime.UtcNow.AddDays(30),
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(key),
                     SecurityAlgorithms.HmacSha256Signature)
             };
 
             var token = tokenHandler.CreateToken(tokenDescriptor);
-            return Results.Ok(tokenHandler.WriteToken(token));
+            
+            var tokenString = tokenHandler.WriteToken(token);
+            return Results.Ok(new { Token = tokenString });
         });
     }
 }

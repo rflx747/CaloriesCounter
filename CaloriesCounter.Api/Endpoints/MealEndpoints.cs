@@ -28,7 +28,8 @@ public static class MealEndpoints
         var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
 
-        var product = await db.Products.FindAsync(dto.ProductId);
+        var product = await db.Products.FirstOrDefaultAsync(p => 
+        p.Id == dto.ProductId && (p.UserId == null || p.UserId == userId));
         if (product == null) return Results.NotFound("Product not found");
 
         var meal = new MealLog
@@ -43,10 +44,20 @@ public static class MealEndpoints
         db.MealLogs.Add(meal);
         await db.SaveChangesAsync();
 
-        return Results.Ok(meal);
+       return Results.Ok(new 
+            {
+                id = meal.Id,
+                userId = meal.UserId,
+                productId = meal.ProductId,
+                product = product, 
+                grams = meal.Grams,
+                mealType = meal.MealType,
+                date = meal.ConsumedAt.ToString("yyyy-MM-dd"),
+                time = meal.ConsumedAt.ToString("HH:mm:ss")
+            });
     });
 
-        group.MapGet("/", async (DateTime? date, ClaimsPrincipal principal, AppDbContext db) =>
+        group.MapGet("/", async (DateOnly? date, ClaimsPrincipal principal, AppDbContext db) =>
         {
             var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
@@ -54,7 +65,8 @@ public static class MealEndpoints
             var user = await db.Users.FindAsync(userId);
             if (user == null) return Results.NotFound();
 
-            var targetDate = date?.Date ?? DateTime.UtcNow.Date;
+            var day = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var targetDate = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             var nextDay = targetDate.AddDays(1);
 
             var logs = await db.MealLogs
@@ -94,7 +106,7 @@ public static class MealEndpoints
                     Fat = Math.Round(m.Product.Fat * (m.Grams / 100.0)),
                     Carbs = Math.Round(m.Product.Carbs * (m.Grams / 100.0)),
                     MealType = m.MealType.ToString(),
-                    Time = m.ConsumedAt.ToString("HH:mm")
+                    Time = m.ConsumedAt.ToString("HH:mm:ss")
                 })
             });
         });
@@ -118,12 +130,15 @@ public static class MealEndpoints
     group.MapPost("/copy", async (CopyMealsDto dto, AppDbContext db, ClaimsPrincipal user) =>
     {
         var userId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var query = db.MealLogs
-            .Where(m => m.UserId == userId && m.ConsumedAt.Date == dto.FromDate.Date);
+        var fromStart = dto.FromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var fromEnd = fromStart.AddDays(1);
 
-        if (dto.FromMealType.HasValue)
+        var query = db.MealLogs
+            .Where(m => m.UserId == userId && m.ConsumedAt >= fromStart && m.ConsumedAt < fromEnd);
+
+        if (dto.MealType.HasValue)
         {
-            query = query.Where(m => m.MealType == dto.FromMealType.Value);
+            query = query.Where(m => m.MealType == dto.MealType.Value);
         }
 
         var mealsToCopy = await query.ToListAsync();
@@ -138,17 +153,27 @@ public static class MealEndpoints
             UserId = userId,
             ProductId = m.ProductId,
             Grams = m.Grams,
-            MealType = dto.ToMealType ?? m.MealType, 
-            ConsumedAt = dto.ToDate
+            MealType = m.MealType,
+            ConsumedAt = dto.ToDate.ToDateTime(TimeOnly.FromDateTime(m.ConsumedAt), DateTimeKind.Utc)
         }).ToList();
 
         db.MealLogs.AddRange(newMeals);
         await db.SaveChangesAsync();
 
-        return Results.Ok(new 
-        { 
-            message = $"Successfully copied {newMeals.Count} meal logs.", 
-            copiedMeals = newMeals 
+        return Results.Ok(new
+        {
+            message = $"Successfully copied {newMeals.Count} meal logs.",
+            copiedMeals = newMeals.Select(m => new 
+            {
+                id = m.Id,
+                userId = m.UserId,
+                productId = m.ProductId,
+                product = m.Product,
+                grams = m.Grams,
+                mealType = m.MealType,
+                date = m.ConsumedAt.ToString("yyyy-MM-dd"),
+                time = m.ConsumedAt.ToString("HH:mm:ss")
+            })
         });
     }).RequireAuthorization();
 
@@ -169,12 +194,22 @@ public static class MealEndpoints
             
             if (meal.ProductId != dto.ProductId)
             {
-                var productExists = await db.Products.AnyAsync(p => p.Id == dto.ProductId);
+                var productExists = await db.Products.AnyAsync(p => p.Id == dto.ProductId && (p.UserId == null || p.UserId == userId));
                 if (!productExists) return Results.NotFound("Product not found.");
                 meal.ProductId = dto.ProductId;
             }
             await db.SaveChangesAsync();
-            return Results.Ok(meal);
+           return Results.Ok(new 
+            {
+                id = meal.Id,
+                userId = meal.UserId,
+                productId = meal.ProductId,
+                product = meal.Product,
+                grams = meal.Grams,
+                mealType = meal.MealType,
+                date = meal.ConsumedAt.ToString("yyyy-MM-dd"),
+                time = meal.ConsumedAt.ToString("HH:mm:ss")
+            });
         });
     }
 }

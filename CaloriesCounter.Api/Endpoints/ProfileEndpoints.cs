@@ -56,12 +56,26 @@ public static class ProfileEndpoints
 
             user.DailyWaterGoal = (int)Math.Round(baseWater + activityWaterBonus);
             user.DailyCaloriesGoal = Math.Round(targetCalories);
-            user.DailyProteinGoal = Math.Round(dto.WeightKg * proteinPerKg);
-            user.DailyFatGoal = Math.Round(dto.WeightKg * fatPerKg);
-            
-            double usedCalories = (user.DailyProteinGoal * 4.0) + (user.DailyFatGoal * 9.0);
-            user.DailyCarbsGoal = Math.Round((targetCalories - usedCalories)/ 4.0);
 
+            double rawProtein = dto.WeightKg * proteinPerKg;
+            double rawFat = dto.WeightKg * fatPerKg;
+            double usedCalories = (rawProtein * 4.0) + (rawFat * 9.0);
+            double remainingCaloriesForCarbs = targetCalories - usedCalories;
+
+            double minCarbCalories = targetCalories * 0.20;
+
+            if (remainingCaloriesForCarbs < minCarbCalories)
+            {
+                user.DailyProteinGoal = Math.Round((targetCalories * 0.40) / 4.0);
+                user.DailyFatGoal = Math.Round((targetCalories * 0.30) / 9.0);
+                user.DailyCarbsGoal = Math.Round((targetCalories * 0.30) / 4.0);
+            }
+            else
+            {
+                user.DailyProteinGoal = Math.Round(rawProtein);
+                user.DailyFatGoal = Math.Round(rawFat);
+                user.DailyCarbsGoal = Math.Round(remainingCaloriesForCarbs / 4.0);
+            }
             await db.SaveChangesAsync();
 
             return Results.Ok(new
@@ -90,6 +104,7 @@ public static class ProfileEndpoints
 
             return Results.Ok(new
             {
+                id = dbUser.Id,
                 email = dbUser.Email,
                 dailyCaloriesGoal = dbUser.DailyCaloriesGoal,
                 dailyProteinGoal = dbUser.DailyProteinGoal,

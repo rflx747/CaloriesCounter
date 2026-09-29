@@ -17,6 +17,9 @@ public static class WaterEndpoints
             var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
 
+            if (dto.Milliliters <= 0) 
+                return Results.BadRequest(new { message = "Volume must be positive." });
+
             var waterLog = new WaterLog
             {
                 UserId = userId,
@@ -27,20 +30,28 @@ public static class WaterEndpoints
             db.WaterLogs.Add(waterLog);
             await db.SaveChangesAsync();
 
-            return Results.Ok(waterLog);
+            return Results.Ok(new 
+            {
+                id = waterLog.Id,
+                userId = waterLog.UserId,
+                milliliters = waterLog.Milliliters,
+                date = waterLog.ConsumedAt.ToString("yyyy-MM-dd"),
+                time = waterLog.ConsumedAt.ToString("HH:mm:ss")
+            });
         });
 
-        group.MapGet("/today", async (ClaimsPrincipal principal, AppDbContext db) =>
+        group.MapGet("/", async (DateOnly? date, ClaimsPrincipal principal, AppDbContext db) =>
         {
             var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
 
-            var today = DateTime.UtcNow.Date;
+            var day = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var targetDate = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var nextDay = targetDate.AddDays(1);
             
             var logs = await db.WaterLogs
-                .Where(w => w.UserId == userId && w.ConsumedAt >= today)
+                .Where(w => w.UserId == userId && w.ConsumedAt >= targetDate && w.ConsumedAt < nextDay)
                 .ToListAsync();
-
             var user = await db.Users.FindAsync(userId);
             int dailyGoal = (user?.DailyWaterGoal > 0) ? user.DailyWaterGoal : 2000;
 
@@ -49,11 +60,11 @@ public static class WaterEndpoints
 
             return Results.Ok(new
             {
-                Date = today.ToString("yyyy-MM-dd"),
+                Date = targetDate.ToString("yyyy-MM-dd"),
                 Goal = dailyGoal,
                 Consumed = totalConsumed,
                 Remaining = remaining,
-                Logs = logs.Select(w => new { w.Id, w.Milliliters, Time = w.ConsumedAt.ToString("HH:mm") })
+                Logs = logs.Select(w => new { w.Id, w.Milliliters, Time = w.ConsumedAt.ToString("HH:mm:ss") })
             });
         });
 

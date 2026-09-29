@@ -13,10 +13,12 @@ public static class AnalyticsEndpoints
 
         group.MapGet("/summary", async (int? days, AppDbContext db, ClaimsPrincipal user) =>
         {
-            var userId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var userIdStr = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int userId)) return Results.Unauthorized();
             
-            var periodDays = days ?? 7; 
-            var startDate = DateTime.UtcNow.Date.AddDays(-periodDays);
+            var periodDays = (days.HasValue && days.Value > 0) ? days.Value : 7; 
+            
+            var startDate = DateTime.UtcNow.Date.AddDays(-periodDays + 1);
 
             var meals = await db.MealLogs
                 .Include(m => m.Product)
