@@ -57,7 +57,7 @@ builder.Services.AddHttpClient();
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowBlazorClient", policy =>
+    options.AddPolicy("AllowClient", policy =>
     {
         policy.AllowAnyOrigin()   
               .AllowAnyMethod()   
@@ -67,7 +67,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
-app.UseCors("AllowBlazorClient");
+app.UseCors("AllowClient");
 
 app.UseSwagger();
 app.UseSwaggerUI(options =>
