@@ -17,6 +17,7 @@ import {
   GOAL_OPTIONS,
   TOTAL_STEPS,
 } from '../components/onboarding/constants';
+import TextStep from '../components/onboarding/TextStep';
 import SelectionStep from '../components/onboarding/SelectionStep';
 import NumericStep from '../components/onboarding/NumericStep';
 import PlanResult from '../components/onboarding/PlanResult';
@@ -24,6 +25,7 @@ import PlanResult from '../components/onboarding/PlanResult';
 export default function OnboardingPage() {
   const [step, setStep] = useState(1);
 
+  const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
   const [age, setAge] = useState('20');
   const [heightCm, setHeightCm] = useState('175');
@@ -38,6 +40,7 @@ export default function OnboardingPage() {
   const { refreshProfile, logout } = useAuth();
   const navigate = useNavigate();
 
+  const trimmedName = name.trim();
   const ageNum = Number(age);
   const heightNum = Number(heightCm);
   const weightNum = Number(weightKg);
@@ -45,16 +48,18 @@ export default function OnboardingPage() {
   const isStepValid = (): boolean => {
     switch (step) {
       case 1:
-        return gender !== null;
+        return trimmedName.length >= 2 && trimmedName.length <= 30;
       case 2:
-        return Number.isInteger(ageNum) && ageNum >= 14 && ageNum <= 100;
+        return gender !== null;
       case 3:
-        return !Number.isNaN(heightNum) && heightNum >= 100 && heightNum <= 250;
+        return Number.isInteger(ageNum) && ageNum >= 14 && ageNum <= 100;
       case 4:
-        return !Number.isNaN(weightNum) && weightNum >= 30 && weightNum <= 300;
+        return !Number.isNaN(heightNum) && heightNum >= 100 && heightNum <= 250;
       case 5:
-        return activityMultiplier !== null;
+        return !Number.isNaN(weightNum) && weightNum >= 30 && weightNum <= 300;
       case 6:
+        return activityMultiplier !== null;
+      case 7:
         return goal !== null;
       default:
         return false;
@@ -80,6 +85,7 @@ export default function OnboardingPage() {
     if (!gender || !activityMultiplier || !goal) return;
 
     const payload: CalculateProfileRequest = {
+      name: trimmedName,
       age: ageNum,
       gender,
       weightKg: weightNum,
@@ -181,6 +187,17 @@ export default function OnboardingPage() {
           </div>
 
           {step === 1 && (
+            <TextStep
+              title="What's your name?"
+              subtitle="We'll use this to personalize your dashboard."
+              placeholder="Your name"
+              value={name}
+              onChange={setName}
+              onEnter={handleNext}
+            />
+          )}
+
+          {step === 2 && (
             <SelectionStep
               title="Choose your Gender"
               subtitle="Used to accurately calculate your basal metabolic rate."
@@ -190,7 +207,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <NumericStep
               title="How old are you?"
               subtitle="Enter your age in full years (14-100)."
@@ -202,7 +219,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <NumericStep
               title="What's your height?"
               subtitle="Enter your height in centimeters (100-250 cm)."
@@ -214,7 +231,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <NumericStep
               title="What's your weight?"
               subtitle="Enter your current body weight in kilograms (30-300 kg)."
@@ -228,7 +245,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 5 && (
+          {step === 6 && (
             <SelectionStep
               title="Activity level"
               subtitle="Pick the option that best matches your typical week."
@@ -239,7 +256,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 6 && (
+          {step === 7 && (
             <SelectionStep
               title="What is your goal?"
               subtitle="We'll adjust your daily calorie and protein targets accordingly."

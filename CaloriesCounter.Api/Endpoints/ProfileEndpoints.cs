@@ -76,6 +76,7 @@ public static class ProfileEndpoints
                 user.DailyFatGoal = Math.Round(rawFat);
                 user.DailyCarbsGoal = Math.Round(remainingCaloriesForCarbs / 4.0);
             }
+            user.Name = dto.Name.Trim();
             await db.SaveChangesAsync();
 
             return Results.Ok(new
@@ -105,6 +106,7 @@ public static class ProfileEndpoints
             return Results.Ok(new
             {
                 id = dbUser.Id,
+                name = dbUser.Name,
                 email = dbUser.Email,
                 dailyCaloriesGoal = dbUser.DailyCaloriesGoal,
                 dailyProteinGoal = dbUser.DailyProteinGoal,

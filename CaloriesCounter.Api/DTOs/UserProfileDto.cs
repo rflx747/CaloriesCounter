@@ -2,6 +2,7 @@ namespace CaloriesCounter.Api.DTOs;
 
 public class UserProfileDto
 {
+    public string Name { get; set; } = string.Empty;
     public int Age { get; set; }
     public char Gender { get; set; }
     public double WeightKg { get; set; }

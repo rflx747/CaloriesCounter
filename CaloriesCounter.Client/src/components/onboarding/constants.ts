@@ -15,7 +15,7 @@ export interface SelectOption<T> {
   icon?: LucideIcon;
 }
 
-export const TOTAL_STEPS = 6;
+export const TOTAL_STEPS = 7;
 
 export const GENDER_OPTIONS: SelectOption<Gender>[] = [
   { value: 'M', title: 'Male', icon: Mars },

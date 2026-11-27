@@ -9,6 +9,7 @@ export interface LoginResponse {
 
 export interface UserProfile {
   id: number;
+  name: string;
   email: string;
   dailyCaloriesGoal: number;
   dailyProteinGoal: number;
@@ -21,6 +22,7 @@ export type Gender = 'M' | 'F';
 export type GoalType = 'cut' | 'maintain' | 'bulk';
 
 export interface CalculateProfileRequest {
+  name: string;
   age: number;
   gender: Gender;
   weightKg: number;

@@ -17,7 +17,7 @@ function DashboardPlaceholder() {
     <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center gap-4 p-6">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       <p className="text-neutral-600">
-        {profile?.email} — Daily goal: {profile?.dailyCaloriesGoal} kcal
+        {profile?.name || profile?.email} - Daily goal: {profile?.dailyCaloriesGoal} kcal
       </p>
       <button
         onClick={logout}

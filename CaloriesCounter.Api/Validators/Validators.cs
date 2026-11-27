@@ -10,6 +10,10 @@ public class UserProfileDtoValidator : AbstractValidator<UserProfileDto>
 
     public UserProfileDtoValidator()
     {
+        RuleFor(x => x.Name)
+            .Must(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length is >= 2 and <= 30)
+            .WithMessage("Name must be between 2 and 30 characters.");
+
         RuleFor(x => x.Age)
             .InclusiveBetween(14, 100)
             .WithMessage("Age must be between 14 and 100 years.");
