@@ -44,3 +44,57 @@ export interface CalculateProfileResponse {
   goalApplied: string;
   dailyGoals: DailyGoals;
 }
+
+export type MealTypeName = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+
+export interface MacroTotals {
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export interface MealLogItem {
+  id: number;
+  productName: string;
+  grams: number;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  mealType: MealTypeName;
+  time: string;
+}
+
+export interface DailyMealsResponse {
+  date: string;
+  consumed: MacroTotals;
+  remaining: MacroTotals;
+  meals: MealLogItem[];
+}
+
+export interface WaterLogItem {
+  id: number;
+  milliliters: number;
+  time: string;
+}
+
+export interface DailyWaterResponse {
+  date: string;
+  goal: number;
+  consumed: number;
+  remaining: number;
+  logs: WaterLogItem[];
+}
+
+export interface AnalyticsSummary {
+  daysCalculated: number;
+  totalCalories: number;
+  averageDailyCalories: number;
+  totalProtein: number;
+  totalFat: number;
+  totalCarbs: number;
+  proteinPercentage: number;
+  fatPercentage: number;
+  carbsPercentage: number;
+}
