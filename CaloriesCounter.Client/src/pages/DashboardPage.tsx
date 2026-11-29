@@ -7,6 +7,7 @@ import type { DailyMealsResponse, MacroTotals } from '../types/api';
 import { getTodayApiDate, shiftApiDate } from '../utils/date';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
 import NutritionSummaryCard from '../components/dashboard/NutritionSummaryCard';
+import WaterTrackerCard from '../components/dashboard/WaterTrackerCard';
 
 const EMPTY_MACROS: MacroTotals = {
   calories: 0,
@@ -73,6 +74,7 @@ export default function DashboardPage() {
             isFetching={isFetching}
           />
         )}
+        <WaterTrackerCard selectedDate={selectedDate} />
       </div>
     </div>
   );
