@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../hooks/useMeals';
-import type { MacroTotals } from '../types/api';
+import type { MacroTotals, MealTypeName } from '../types/api';
 import { getTodayApiDate, shiftApiDate } from '../utils/date';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
 import NutritionSummaryCard from '../components/dashboard/NutritionSummaryCard';
 import WaterTrackerCard from '../components/dashboard/WaterTrackerCard';
+import MealDiarySection from '../components/dashboard/MealDiarySection';
 
 const EMPTY_MACROS: MacroTotals = {
   calories: 0,
@@ -18,8 +19,19 @@ const EMPTY_MACROS: MacroTotals = {
 export default function DashboardPage() {
   const { profile, logout } = useAuth();
   const [selectedDate, setSelectedDate] = useState(getTodayApiDate);
+  const [addMealTarget, setAddMealTarget] = useState<MealTypeName | null>(null);
 
- const { data, isLoading, isFetching, isError, refetch } = useMeals(selectedDate);
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    deleteMeal,
+    deletingId,
+    copyMeals,
+    isCopying,
+  } = useMeals(selectedDate);
 
   const goals: MacroTotals = {
     calories: profile?.dailyCaloriesGoal ?? 0,
@@ -29,43 +41,75 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 py-6 sm:py-10 px-4">
-      <div className="w-full max-w-2xl mx-auto space-y-6">
+    <main className="min-h-screen bg-neutral-50 py-8 sm:py-10 px-4">
+      <div className="w-full max-w-6xl mx-auto space-y-6">
         <DashboardHeader
           displayName={profile?.name || profile?.email || 'User'}
           selectedDate={selectedDate}
           onPrevDay={() => setSelectedDate((prev) => shiftApiDate(prev, -1))}
           onNextDay={() => setSelectedDate((prev) => shiftApiDate(prev, 1))}
-          onResetToday={() => setSelectedDate(getTodayApiDate())}
+          onSelectDate={setSelectedDate}
           onLogout={logout}
         />
 
-        {isLoading ? (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 p-12 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-6 lg:sticky lg:top-6">
+            {isLoading ? (
+              <div className="bg-white rounded-3xl border border-neutral-200/80 p-12 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
+              </div>
+            ) : isError ? (
+              <div className="bg-white rounded-3xl border border-red-200 p-6 text-center">
+                <p className="text-sm font-medium text-red-600 mb-1">
+                  Failed to load daily nutrition data.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="mt-3 px-4 py-2 rounded-full bg-neutral-950 text-white text-sm font-semibold hover:bg-neutral-800 transition cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <NutritionSummaryCard
+                consumed={data?.consumed ?? EMPTY_MACROS}
+                goals={goals}
+                isFetching={isFetching}
+              />
+            )}
+
+            <WaterTrackerCard selectedDate={selectedDate} />
           </div>
-        ) : isError ? (
-          <div className="bg-white rounded-3xl border border-red-200 p-6 text-center">
-            <p className="text-sm font-medium text-red-600 mb-3">
-              Failed to load daily nutrition data.
-            </p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="px-5 py-2 rounded-full bg-neutral-950 text-white text-sm font-semibold hover:bg-neutral-800 transition cursor-pointer"
-            >
-              Try again
-            </button>
+
+          <div className="space-y-4">
+            <MealDiarySection
+              selectedDate={selectedDate}
+              meals={data?.meals ?? []}
+              deletingId={deletingId}
+              isCopying={isCopying}
+              onDeleteMeal={deleteMeal}
+              onCopyMeals={copyMeals}
+              onAddMeal={setAddMealTarget}
+            />
+
+            {addMealTarget && (
+              <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                <span>
+                  Product picker for <strong>{addMealTarget}</strong> — coming next.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAddMealTarget(null)}
+                  className="text-xs font-medium text-gray-500 hover:text-gray-900"
+                >
+                  Close
+                </button>
+              </div>
+            )}
           </div>
-        ) : (
-          <NutritionSummaryCard
-            consumed={data?.consumed ?? EMPTY_MACROS}
-            goals={goals}
-            isFetching={isFetching}
-          />
-        )}
-        <WaterTrackerCard selectedDate={selectedDate} />
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

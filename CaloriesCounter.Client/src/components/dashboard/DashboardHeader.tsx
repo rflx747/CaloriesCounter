@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import CalendarPopover from './CalendarPopover';
 import { Calendar, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { formatDisplayDate, getTodayApiDate } from '../../utils/date';
 
@@ -6,7 +8,7 @@ interface DashboardHeaderProps {
   selectedDate: string;
   onPrevDay: () => void;
   onNextDay: () => void;
-  onResetToday: () => void;
+  onSelectDate: (date: string) => void; 
   onLogout: () => void;
 }
 
@@ -15,10 +17,12 @@ export default function DashboardHeader({
   selectedDate,
   onPrevDay,
   onNextDay,
-  onResetToday,
+  onSelectDate,
   onLogout,
 }: DashboardHeaderProps) {
   const isToday = selectedDate === getTodayApiDate();
+
+ const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
   return (
     <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -42,16 +46,29 @@ export default function DashboardHeader({
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={onResetToday}
-            disabled={isToday}
-            title={isToday ? 'Current day' : 'Jump to today'}
-            className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold text-neutral-900 rounded-full hover:bg-neutral-100 disabled:hover:bg-transparent transition cursor-pointer disabled:cursor-default"
-          >
-            <Calendar className="w-3.5 h-3.5 text-neutral-400" />
-            <span>{formatDisplayDate(selectedDate)}</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsCalendarOpen((prev) => !prev)}
+              title="Select date"
+              className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold text-neutral-900 rounded-full hover:bg-neutral-100 transition cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+              <span>{formatDisplayDate(selectedDate)}</span>
+            </button>
+
+            {isCalendarOpen && (
+              <CalendarPopover
+                value={selectedDate}
+                align="right"
+                onChange={(date) => {
+                  onSelectDate(date);
+                  setIsCalendarOpen(false);
+                }}
+                onClose={() => setIsCalendarOpen(false)}
+              />
+            )}
+          </div>
 
           <button
             type="button"
