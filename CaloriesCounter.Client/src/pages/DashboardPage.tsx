@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import type { DailyMealsResponse, MacroTotals } from '../types/api';
+import { useMeals } from '../hooks/useMeals';
+import type { MacroTotals } from '../types/api';
 import { getTodayApiDate, shiftApiDate } from '../utils/date';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
 import NutritionSummaryCard from '../components/dashboard/NutritionSummaryCard';
@@ -20,16 +19,7 @@ export default function DashboardPage() {
   const { profile, logout } = useAuth();
   const [selectedDate, setSelectedDate] = useState(getTodayApiDate);
 
-  const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ['meals', selectedDate],
-    queryFn: async () => {
-      const response = await api.get<DailyMealsResponse>('/api/meals', {
-        params: { date: selectedDate },
-      });
-      return response.data;
-    },
-    placeholderData: keepPreviousData,
-  });
+ const { data, isLoading, isFetching, isError, refetch } = useMeals(selectedDate);
 
   const goals: MacroTotals = {
     calories: profile?.dailyCaloriesGoal ?? 0,

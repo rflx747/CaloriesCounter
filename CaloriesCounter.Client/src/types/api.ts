@@ -54,6 +54,14 @@ export interface MacroTotals {
   carbs: number;
 }
 
+export type MealTypeValue = 0 | 1 | 2 | 3;
+
+export interface CopyMealsRequest {
+  fromDate: string;
+  toDate: string;
+  mealType?: MealTypeValue | null;
+}
+
 export interface MealLogItem {
   id: number;
   productName: string;
