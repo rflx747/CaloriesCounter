@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Globe, Loader2, Plus, Search } from 'lucide-react';
 import type { ProductItem, ProductSearchItem } from '../../types/api';
 
@@ -34,10 +34,19 @@ interface ProductRowProps {
   protein: number;
   carbs: number;
   fat: number;
+  isCustom?: boolean;
   onClick: () => void;
 }
 
-function ProductRow({ name, calories, protein, carbs, fat, onClick }: ProductRowProps) {
+function ProductRow({
+  name,
+  calories,
+  protein,
+  carbs,
+  fat,
+  isCustom = false,
+  onClick,
+}: ProductRowProps) {
   return (
     <button
       type="button"
@@ -45,7 +54,14 @@ function ProductRow({ name, calories, protein, carbs, fat, onClick }: ProductRow
       className="flex w-full items-center justify-between gap-3 rounded-2xl border border-neutral-100 px-3.5 py-2.5 text-left transition hover:border-neutral-300 hover:bg-neutral-50 cursor-pointer"
     >
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-neutral-900">{name}</p>
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-medium text-neutral-900">{name}</p>
+          {isCustom && (
+            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600">
+              Custom
+            </span>
+          )}
+        </div>
         <p className="text-xs text-neutral-400">
           P {roundMacro(protein)}g · C {roundMacro(carbs)}g · F {roundMacro(fat)}g
         </p>
@@ -71,13 +87,60 @@ export default function ProductSearchList({
   onSelectExternal,
   onSwitchToCustom,
 }: ProductSearchListProps) {
+  const lastAutoQueryRef = useRef('');
+  const trimmedQuery = query.trim();
+
   const filteredLocalProducts = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      return products.slice(0, 30);
+    const normalized = trimmedQuery.toLowerCase();
+    const list = normalized
+      ? products.filter((item) => item.name.toLowerCase().includes(normalized))
+      : products;
+
+    return [...list].sort((a, b) => {
+      const aCustom = a.userId !== null ? 1 : 0;
+      const bCustom = b.userId !== null ? 1 : 0;
+      if (aCustom !== bCustom) return bCustom - aCustom;
+      return aCustom ? b.id - a.id : a.id - b.id;
+    });
+  }, [products, trimmedQuery]);
+
+  useEffect(() => {
+    if (trimmedQuery.length < 2 || filteredLocalProducts.length > 0) {
+      lastAutoQueryRef.current = '';
+      return;
     }
-    return products.filter((item) => item.name.toLowerCase().includes(trimmed));
-  }, [products, query]);
+    if (
+      isLoadingProducts ||
+      isSearchingExternal ||
+      externalResults !== null ||
+      lastAutoQueryRef.current === trimmedQuery
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      lastAutoQueryRef.current = trimmedQuery;
+      onSearchExternal();
+    }, 450);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    trimmedQuery,
+    filteredLocalProducts.length,
+    isLoadingProducts,
+    isSearchingExternal,
+    externalResults,
+    onSearchExternal,
+  ]);
+
+  const hasLocal = filteredLocalProducts.length > 0;
+  const hasExternal = externalResults !== null && externalResults.length > 0;
+  const isWaitingAutoUsda =
+    !isLoadingProducts &&
+    !hasLocal &&
+    !error &&
+    trimmedQuery.length >= 2 &&
+    externalResults === null;
 
   return (
     <div className="space-y-4">
@@ -101,7 +164,7 @@ export default function ProductSearchList({
 
         <button
           type="button"
-          disabled={isSearchingExternal || query.trim().length < 2}
+          disabled={isSearchingExternal || trimmedQuery.length < 2}
           onClick={onSearchExternal}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
@@ -116,68 +179,43 @@ export default function ProductSearchList({
 
       {error && <p className="text-xs text-red-500">{error}</p>}
 
-      {externalResults !== null && (
+      {(isSearchingExternal || isWaitingAutoUsda) && !hasLocal && (
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-neutral-200 py-6 text-xs text-neutral-500">
+          <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+          Searching USDA...
+        </div>
+      )}
+
+      {hasExternal && (
         <div>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
             USDA results ({externalResults.length})
           </p>
-          {externalResults.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-neutral-200 p-3 text-center text-xs text-neutral-500">
-              Nothing found in USDA for &ldquo;{query.trim()}&rdquo;.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              {externalResults.map((item, index) => (
-                <ProductRow
-                  key={`${item.name}-${index}`}
-                  name={item.name}
-                  calories={item.calories}
-                  protein={item.protein}
-                  carbs={item.carbs}
-                  fat={item.fat}
-                  onClick={() => onSelectExternal(item)}
-                />
-              ))}
-            </div>
-          )}
+          <div className="space-y-1.5">
+            {externalResults.map((item, index) => (
+              <ProductRow
+                key={`${item.name}-${index}`}
+                name={item.name}
+                calories={item.calories}
+                protein={item.protein}
+                carbs={item.carbs}
+                fat={item.fat}
+                onClick={() => onSelectExternal(item)}
+              />
+            ))}
+          </div>
         </div>
       )}
 
-      <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-          Your catalog ({filteredLocalProducts.length})
-        </p>
-
-        {isLoadingProducts ? (
-          <div className="flex items-center justify-center py-8 text-neutral-400">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </div>
-        ) : filteredLocalProducts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-neutral-200 p-5 text-center">
-            <p className="text-xs text-neutral-500">No matching products in your catalog.</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {query.trim().length >= 2 && (
-                <button
-                  type="button"
-                  onClick={onSearchExternal}
-                  disabled={isSearchingExternal}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-neutral-800 cursor-pointer"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                  Search USDA
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onSwitchToCustom}
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-100 cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create custom
-              </button>
-            </div>
-          </div>
-        ) : (
+      {isLoadingProducts ? (
+        <div className="flex items-center justify-center py-8 text-neutral-400">
+          <Loader2 className="h-5 w-5 animate-spin" />
+        </div>
+      ) : hasLocal ? (
+        <div>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+            Catalog ({filteredLocalProducts.length})
+          </p>
           <div className="space-y-1.5">
             {filteredLocalProducts.map((item) => (
               <ProductRow
@@ -187,12 +225,29 @@ export default function ProductSearchList({
                 protein={item.protein}
                 carbs={item.carbs}
                 fat={item.fat}
+                isCustom={item.userId !== null}
                 onClick={() => onSelectLocal(item)}
               />
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      ) : !isSearchingExternal && !isWaitingAutoUsda && !hasExternal ? (
+        <div className="rounded-2xl border border-dashed border-neutral-200 p-5 text-center">
+          <p className="text-xs text-neutral-500">
+            {trimmedQuery
+              ? `Nothing found in catalog or USDA for "${trimmedQuery}".`
+              : 'No products in catalog yet.'}
+          </p>
+          <button
+            type="button"
+            onClick={onSwitchToCustom}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-100 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create custom
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

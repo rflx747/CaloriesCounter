@@ -103,12 +103,19 @@ export default function ProductPortionStep({
       <div>
         <label className="block text-xs font-semibold text-neutral-700">Portion weight (g)</label>
         <input
-          type="number"
-          min={1}
-          max={5000}
-          step="any"
+          type="text"
+          inputMode="decimal"
           value={grams}
-          onChange={(e) => setGrams(e.target.value)}
+          onChange={(e) => {
+            const normalized = e.target.value.replace(',', '.');
+            if (normalized === '') {
+              setGrams('');
+              return;
+            }
+            if (!/^(0|[1-9]\d*)(\.\d?)?$/.test(normalized)) return;
+            if (Number(normalized) > 5000) return;
+            setGrams(normalized);
+          }}
           className="mt-1.5 w-full rounded-2xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-950 outline-none focus:border-neutral-900"
         />
         <div className="mt-2 flex flex-wrap gap-1.5">

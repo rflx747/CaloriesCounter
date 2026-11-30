@@ -152,30 +152,38 @@ export default function WaterTrackerCard({
             })}
 
             <form
-              onSubmit={handleCustomSubmit}
-              className="flex items-center gap-1.5 ml-auto"
-            >
-              <input
-                type="number"
-                min={MIN_ENTRY_ML}
-                max={Math.min(MAX_ENTRY_ML, remainingToDailyCap)}
-                step={1}
-                value={customAmount}
-                onChange={(e) => {
-                  setCustomAmount(e.target.value);
-                  if (inputError) setInputError(null);
-                }}
-                placeholder="100–1000 ml"
-                className="w-28 px-3 py-1.5 text-xs font-medium bg-neutral-50 border border-neutral-200 rounded-full focus:outline-none focus:border-neutral-950 transition"
-              />
-              <button
-                type="submit"
-                disabled={addWaterMutation.isPending || !customAmount}
-                className="px-3.5 py-1.5 rounded-full border border-neutral-200 text-xs font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 transition cursor-pointer"
+                noValidate
+                onSubmit={handleCustomSubmit}
+                className="flex items-center gap-1.5 ml-auto"
               >
-                Add
-              </button>
-            </form>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={customAmount}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === '') {
+                      setCustomAmount('');
+                      if (inputError) setInputError(null);
+                      return;
+                    }
+                    if (!/^[1-9]\d*$/.test(value)) return;
+                    const maxAllowed = Math.min(MAX_ENTRY_ML, remainingToDailyCap);
+                    if (Number(value) > maxAllowed) return;
+                    setCustomAmount(value);
+                    if (inputError) setInputError(null);
+                  }}
+                  placeholder="100-1000 ml"
+                  className="w-28 px-3 py-1.5 text-xs font-medium bg-neutral-50 border border-neutral-200 rounded-full focus:outline-none focus:border-neutral-900"
+                />
+                <button
+                  type="submit"
+                  disabled={addWaterMutation.isPending || !customAmount}
+                  className="px-3.5 py-1.5 rounded-full border border-neutral-200 text-xs font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 transition cursor-pointer"
+                >
+                  Add
+                </button>
+              </form>
           </div>
         )
       ) : (

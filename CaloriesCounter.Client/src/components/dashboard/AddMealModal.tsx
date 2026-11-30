@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
 import type { CreateMealInput } from '../../hooks/useMeals';
@@ -8,8 +8,6 @@ import { getTodayApiDate } from '../../utils/date';
 import CustomProductForm from './CustomProductForm';
 import ProductPortionStep from './ProductPortionStep';
 import ProductSearchList, { type SelectedProduct } from './ProductSearchList';
-
-const MEAL_TYPES: MealTypeName[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
 interface AddMealModalProps {
   initialMealType: MealTypeName;
@@ -37,7 +35,6 @@ export default function AddMealModal({
     resetExternalSearch,
   } = useProducts();
 
-  const [mealType, setMealType] = useState<MealTypeName>(initialMealType);
   const [activeTab, setActiveTab] = useState<'search' | 'custom'>('search');
   const [query, setQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<SelectedProduct | null>(null);
@@ -85,7 +82,7 @@ export default function AddMealModal({
     });
   };
 
-  const handleExternalSearch = async () => {
+  const handleExternalSearch = useCallback(async () => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       setSearchError('Enter at least 2 characters to search USDA.');
@@ -101,22 +98,28 @@ export default function AddMealModal({
         setSearchError('Could not search external products right now.');
       }
     }
-  };
+  }, [query, searchExternal]);
 
   return (
-    <div
+   <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-      onClick={() => {
-        if (!isBusy) onClose();
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !isBusy) {
+          onClose();
+        }
       }}
     >
       <div
         className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-neutral-950">Add food</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-neutral-950">Add food</h2>
+              <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
+                {initialMealType}
+              </span>
+            </div>
             {isPastDate && (
               <p className="mt-0.5 text-xs text-neutral-500">
                 New entries are saved to Today&apos;s diary.
@@ -134,26 +137,9 @@ export default function AddMealModal({
           </button>
         </div>
 
-        <div className="border-b border-neutral-100 px-6 py-3">
-          <div className="flex flex-wrap gap-1.5">
-            {MEAL_TYPES.map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setMealType(type)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  mealType === type
-                    ? 'bg-neutral-950 text-white'
-                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
-                }`}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-
-          {!selectedProduct && (
-            <div className="mt-3 grid grid-cols-2 rounded-2xl bg-neutral-100 p-1">
+        {!selectedProduct && (
+          <div className="border-b border-neutral-100 px-6 py-3">
+            <div className="grid grid-cols-2 rounded-2xl bg-neutral-100 p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -183,14 +169,14 @@ export default function AddMealModal({
                 Create custom
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {selectedProduct ? (
             <ProductPortionStep
               product={selectedProduct}
-              mealType={mealType}
+              mealType={initialMealType}
               isBusy={isBusy}
               onBack={() => setSelectedProduct(null)}
               onCreateProduct={createProduct}
@@ -202,6 +188,7 @@ export default function AddMealModal({
               query={query}
               onQueryChange={(value) => {
                 setQuery(value);
+                setSearchError(null);
                 if (externalResults !== null) {
                   resetExternalSearch();
                 }
@@ -219,7 +206,7 @@ export default function AddMealModal({
           ) : (
             <CustomProductForm
               initialName={query.trim()}
-              mealType={mealType}
+              mealType={initialMealType}
               isBusy={isBusy}
               onCreateProduct={createProduct}
               onCreateMeal={onCreateMeal}

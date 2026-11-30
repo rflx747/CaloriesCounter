@@ -13,6 +13,19 @@ interface CustomProductFormProps {
   onSuccess: () => void;
 }
 
+const DECIMAL_PATTERN = /^(0|[1-9]\d*)(\.\d?)?$/;
+
+function updateNumericField(raw: string, max: number, setter: (value: string) => void) {
+  const normalized = raw.replace(',', '.');
+  if (normalized === '') {
+    setter('');
+    return;
+  }
+  if (!DECIMAL_PATTERN.test(normalized)) return;
+  if (Number(normalized) > max) return;
+  setter(normalized);
+}
+
 export default function CustomProductForm({
   initialName,
   mealType,
@@ -44,19 +57,31 @@ export default function CustomProductForm({
       setError('Product name must be at least 2 characters.');
       return;
     }
-    if (!Number.isFinite(parsedCalories) || parsedCalories < 0 || parsedCalories > 1000) {
+    if (
+      calories.trim() === '' ||
+      !Number.isFinite(parsedCalories) ||
+      parsedCalories < 0 ||
+      parsedCalories > 1000
+    ) {
       setError('Calories per 100g must be between 0 and 1000.');
       return;
     }
     if (
       !Number.isFinite(parsedProtein) ||
       parsedProtein < 0 ||
+      parsedProtein > 100 ||
       !Number.isFinite(parsedCarbs) ||
       parsedCarbs < 0 ||
+      parsedCarbs > 100 ||
       !Number.isFinite(parsedFat) ||
-      parsedFat < 0
+      parsedFat < 0 ||
+      parsedFat > 100
     ) {
-      setError('Macros must be valid non-negative numbers.');
+      setError('Protein, carbs, and fat per 100g must each be between 0 and 100g.');
+      return;
+    }
+    if (parsedProtein + parsedCarbs + parsedFat > 105) {
+      setError('Total macros per 100g cannot exceed 100g.');
       return;
     }
     if (!Number.isFinite(parsedGrams) || parsedGrams <= 0 || parsedGrams > 5000) {
@@ -90,12 +115,12 @@ export default function CustomProductForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5">
+    <form noValidate onSubmit={handleSubmit} className="space-y-3.5">
       <div>
         <label className="block text-xs font-semibold text-neutral-700">Product name</label>
         <input
           type="text"
-          required
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Homemade chicken cutlet"
@@ -103,76 +128,70 @@ export default function CustomProductForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-neutral-50/70 p-3.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+          Nutrition per 100g
+        </p>
+
         <div>
-          <label className="block text-xs font-semibold text-neutral-700">
-            Calories (per 100g)
-          </label>
+          <label className="block text-xs font-semibold text-neutral-700">Calories (kcal)</label>
           <input
-            type="number"
-            required
-            min={0}
-            max={1000}
-            step="any"
+            type="text"
+            inputMode="decimal"
             value={calories}
-            onChange={(e) => setCalories(e.target.value)}
-            placeholder="165"
-            className="mt-1 w-full rounded-2xl border border-neutral-200 px-3.5 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
+            onChange={(e) => updateNumericField(e.target.value, 1000, setCalories)}
+            placeholder="0"
+            className="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-3.5 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
           />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-neutral-700">Portion now (g)</label>
-          <input
-            type="number"
-            required
-            min={1}
-            max={5000}
-            step="any"
-            value={grams}
-            onChange={(e) => setGrams(e.target.value)}
-            placeholder="100"
-            className="mt-1 w-full rounded-2xl border border-neutral-200 px-3.5 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
-          />
+
+        <div className="grid grid-cols-3 gap-2.5">
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700">Protein (g)</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={protein}
+              onChange={(e) => updateNumericField(e.target.value, 100, setProtein)}
+              placeholder="0"
+              className="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700">Carbs (g)</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={carbs}
+              onChange={(e) => updateNumericField(e.target.value, 100, setCarbs)}
+              placeholder="0"
+              className="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700">Fat (g)</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={fat}
+              onChange={(e) => updateNumericField(e.target.value, 100, setFat)}
+              placeholder="0"
+              className="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5">
-        <div>
-          <label className="block text-xs font-semibold text-neutral-700">Protein (g)</label>
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={protein}
-            onChange={(e) => setProtein(e.target.value)}
-            placeholder="0"
-            className="mt-1 w-full rounded-2xl border border-neutral-200 px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-neutral-700">Carbs (g)</label>
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={carbs}
-            onChange={(e) => setCarbs(e.target.value)}
-            placeholder="0"
-            className="mt-1 w-full rounded-2xl border border-neutral-200 px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-neutral-700">Fat (g)</label>
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={fat}
-            onChange={(e) => setFat(e.target.value)}
-            placeholder="0"
-            className="mt-1 w-full rounded-2xl border border-neutral-200 px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
-          />
-        </div>
+      <div>
+        <label className="block text-xs font-semibold text-neutral-700">Portion now (g)</label>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={grams}
+          onChange={(e) => updateNumericField(e.target.value, 5000, setGrams)}
+          placeholder="100"
+          className="mt-1 w-full rounded-2xl border border-neutral-200 px-3.5 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-900"
+        />
       </div>
 
       {error && <p className="text-xs text-red-500">{error}</p>}
