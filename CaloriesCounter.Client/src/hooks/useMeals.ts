@@ -7,6 +7,7 @@ import {
 import api from '../api/axios';
 import type {
   CopyMealsRequest,
+  CreateMealRequest,
   DailyMealsResponse,
   MealTypeName,
   MealTypeValue,
@@ -21,7 +22,13 @@ const MEAL_TYPE_TO_VALUE: Record<MealTypeName, MealTypeValue> = {
 
 export interface CopyMealsInput {
   fromDate: string;
-  mealType?: MealTypeName | null;
+  mealType: MealTypeName | null;
+}
+
+export interface CreateMealInput {
+  productId: number;
+  grams: number;
+  mealType: MealTypeName;
 }
 
 export function useMeals(selectedDate: string) {
@@ -39,6 +46,21 @@ export function useMeals(selectedDate: string) {
     placeholderData: keepPreviousData,
   });
 
+  const createMutation = useMutation({
+    mutationFn: async ({ productId, grams, mealType }: CreateMealInput) => {
+      const payload: CreateMealRequest = {
+        productId,
+        grams,
+        mealType: MEAL_TYPE_TO_VALUE[mealType],
+      };
+      const response = await api.post('/api/meals', payload);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['meals'] });
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: async (mealId: number) => {
       await api.delete(`/api/meals/${mealId}`);
@@ -53,7 +75,7 @@ export function useMeals(selectedDate: string) {
       const payload: CopyMealsRequest = {
         fromDate,
         toDate: selectedDate,
-        mealType: mealType != null ? MEAL_TYPE_TO_VALUE[mealType] : null,
+        mealType: mealType !== null ? MEAL_TYPE_TO_VALUE[mealType] : null,
       };
       const response = await api.post('/api/meals/copy', payload);
       return response.data;
@@ -69,6 +91,8 @@ export function useMeals(selectedDate: string) {
     isFetching: query.isFetching,
     isError: query.isError,
     refetch: query.refetch,
+    createMeal: createMutation.mutateAsync,
+    isCreating: createMutation.isPending,
     deleteMeal: deleteMutation.mutateAsync,
     deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
     copyMeals: copyMutation.mutateAsync,

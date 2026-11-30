@@ -106,3 +106,35 @@ export interface AnalyticsSummary {
   fatPercentage: number;
   carbsPercentage: number;
 }
+
+export interface ProductItem {
+  id: number;
+  name: string;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  userId: number | null;
+}
+
+export interface ProductSearchItem {
+  name: string;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export interface CreateProductRequest {
+  name: string;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export interface CreateMealRequest {
+  productId: number;
+  grams: number;
+  mealType: number;
+}
