@@ -1,4 +1,15 @@
-import { Apple, Coffee, Loader2, Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Apple,
+  ChevronDown,
+  ChevronUp,
+  Coffee,
+  Loader2,
+  Moon,
+  Plus,
+  Sun,
+  Trash2,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { MealLogItem, MealTypeName } from '../../types/api';
 
@@ -24,6 +35,7 @@ export default function MealGroupCard({
   onDelete,
   onAddClick,
 }: MealGroupCardProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
   const Icon = MEAL_ICONS[mealType];
 
   const totals = items.reduce(
@@ -37,7 +49,7 @@ export default function MealGroupCard({
   );
 
   return (
-    <div className="rounded-3xl border border-gray-100 bg-white p-4 shadow-sm">
+    <div className="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gray-100 text-gray-700">
@@ -58,17 +70,34 @@ export default function MealGroupCard({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onAddClick(mealType)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add
-        </button>
+        <div className="flex items-center gap-1.5">
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              aria-label={isExpanded ? `Collapse ${mealType}` : `Expand ${mealType}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onAddClick(mealType)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
+          </button>
+        </div>
       </div>
 
-      {items.length > 0 && (
+      {items.length > 0 && isExpanded && (
         <ul className="mt-4 divide-y divide-gray-100">
           {items.map((item) => {
             const isDeleting = deletingId === item.id;
@@ -96,7 +125,7 @@ export default function MealGroupCard({
                     disabled={isDeleting}
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${item.productName}`}
-                    className="rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                    className="rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 cursor-pointer"
                   >
                     {isDeleting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
