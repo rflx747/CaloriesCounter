@@ -6,6 +6,7 @@ import {
   Coffee,
   Loader2,
   Moon,
+  Pencil,
   Plus,
   Sun,
   Trash2,
@@ -24,6 +25,7 @@ interface MealGroupCardProps {
   mealType: MealTypeName;
   items: MealLogItem[];
   deletingId: number | null;
+  onEdit: (item: MealLogItem) => void;
   onDelete: (id: number) => void;
   onAddClick: (mealType: MealTypeName) => void;
 }
@@ -32,6 +34,7 @@ export default function MealGroupCard({
   mealType,
   items,
   deletingId,
+  onEdit,
   onDelete,
   onAddClick,
 }: MealGroupCardProps) {
@@ -116,23 +119,34 @@ export default function MealGroupCard({
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-sm font-semibold text-gray-900">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="mr-1 text-sm font-semibold text-gray-900">
                     {Math.round(item.calories)} kcal
                   </span>
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => onDelete(item.id)}
-                    aria-label={`Delete ${item.productName}`}
-                    className="rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 cursor-pointer"
-                  >
-                    {isDeleting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </button>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => onEdit(item)}
+                      aria-label={`Edit ${item.productName}`}
+                      className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => onDelete(item.id)}
+                      aria-label={`Delete ${item.productName}`}
+                      className="rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isDeleting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </li>
             );

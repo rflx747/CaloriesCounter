@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../hooks/useMeals';
-import type { MacroTotals, MealTypeName } from '../types/api';
+import type { MacroTotals, MealLogItem, MealTypeName } from '../types/api';
 import { getTodayApiDate, shiftApiDate } from '../utils/date';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
 import NutritionSummaryCard from '../components/dashboard/NutritionSummaryCard';
 import WaterTrackerCard from '../components/dashboard/WaterTrackerCard';
 import MealDiarySection from '../components/dashboard/MealDiarySection';
 import AddMealModal from '../components/dashboard/AddMealModal';
+import EditMealModal from '../components/dashboard/EditMealModal';
 
 const EMPTY_MACROS: MacroTotals = {
   calories: 0,
@@ -21,19 +22,22 @@ export default function DashboardPage() {
   const { profile, logout } = useAuth();
   const [selectedDate, setSelectedDate] = useState(getTodayApiDate);
   const [addMealTarget, setAddMealTarget] = useState<MealTypeName | null>(null);
+  const [editingMeal, setEditingMeal] = useState<MealLogItem | null>(null);
 
   const {
     data,
     isLoading,
     isFetching,
-    isError,
+    error,
     refetch,
+    createMeal,
+    isCreatingMeal,
+    updateMeal,
+    isUpdatingMeal,
     deleteMeal,
     deletingId,
     copyMeals,
     isCopying,
-    createMeal,
-    isCreating,
   } = useMeals(selectedDate);
 
   const goals: MacroTotals = {
@@ -44,14 +48,14 @@ export default function DashboardPage() {
   };
 
   return (
-    <main className="min-h-screen bg-neutral-50 py-8 sm:py-10 px-4">
+    <main className="min-h-screen bg-neutral-50 py-8 px-4">
       <div className="w-full max-w-6xl mx-auto space-y-6">
         <DashboardHeader
           displayName={profile?.name || profile?.email || 'User'}
           selectedDate={selectedDate}
           onPrevDay={() => setSelectedDate((prev) => shiftApiDate(prev, -1))}
           onNextDay={() => setSelectedDate((prev) => shiftApiDate(prev, 1))}
-          onSelectDate={setSelectedDate}
+          onSelectDate={(date) => setSelectedDate(date)}
           onLogout={logout}
         />
 
@@ -61,15 +65,15 @@ export default function DashboardPage() {
               <div className="bg-white rounded-3xl border border-neutral-200/80 p-12 flex items-center justify-center">
                 <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
               </div>
-            ) : isError ? (
+            ) : error ? (
               <div className="bg-white rounded-3xl border border-red-200 p-6 text-center">
-                <p className="text-sm font-medium text-red-600 mb-1">
+                <p className="text-sm font-medium text-red-600 mb-3">
                   Failed to load daily nutrition data.
                 </p>
                 <button
                   type="button"
                   onClick={() => refetch()}
-                  className="mt-3 px-4 py-2 rounded-full bg-neutral-950 text-white text-sm font-semibold hover:bg-neutral-800 transition cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-neutral-950 text-white text-sm font-semibold hover:bg-neutral-800 transition cursor-pointer"
                 >
                   Try again
                 </button>
@@ -91,26 +95,36 @@ export default function DashboardPage() {
               meals={data?.meals ?? []}
               deletingId={deletingId}
               isCopying={isCopying}
+              onEditMeal={setEditingMeal}
               onDeleteMeal={deleteMeal}
               onCopyMeals={copyMeals}
               onAddMeal={setAddMealTarget}
             />
 
             {addMealTarget && (
-            <AddMealModal
-              initialMealType={addMealTarget}
-              selectedDate={selectedDate}
-              isSubmittingMeal={isCreating}
-              onCreateMeal={async (input) => {
-                await createMeal(input);
-                const today = getTodayApiDate();
-                if (selectedDate !== today) {
-                  setSelectedDate(today);
-                }
-              }}
-              onClose={() => setAddMealTarget(null)}
-            />
-          )}
+              <AddMealModal
+                initialMealType={addMealTarget}
+                selectedDate={selectedDate}
+                isSubmittingMeal={isCreatingMeal}
+                onCreateMeal={async (input) => {
+                  await createMeal(input);
+                  const today = getTodayApiDate();
+                  if (selectedDate !== today) {
+                    setSelectedDate(today);
+                  }
+                }}
+                onClose={() => setAddMealTarget(null)}
+              />
+            )}
+
+            {editingMeal && (
+              <EditMealModal
+                meal={editingMeal}
+                isBusy={isUpdatingMeal}
+                onUpdateMeal={updateMeal}
+                onClose={() => setEditingMeal(null)}
+              />
+            )}
           </div>
         </div>
       </div>

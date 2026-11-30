@@ -6,6 +6,7 @@ import { useProducts } from '../../hooks/useProducts';
 import type { MealTypeName, ProductItem, ProductSearchItem } from '../../types/api';
 import { getTodayApiDate } from '../../utils/date';
 import CustomProductForm from './CustomProductForm';
+import EditProductForm from './EditProductForm';
 import ProductPortionStep from './ProductPortionStep';
 import ProductSearchList, { type SelectedProduct } from './ProductSearchList';
 
@@ -29,6 +30,10 @@ export default function AddMealModal({
     isLoadingProducts,
     createProduct,
     isCreatingProduct,
+    updateProduct,
+    isUpdatingProduct,
+    deleteProduct,
+    deletingProductId,
     searchExternal,
     externalResults,
     isSearchingExternal,
@@ -38,10 +43,15 @@ export default function AddMealModal({
   const [activeTab, setActiveTab] = useState<'search' | 'custom'>('search');
   const [query, setQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<SelectedProduct | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const isPastDate = selectedDate !== getTodayApiDate();
-  const isBusy = isSubmittingMeal || isCreatingProduct;
+  const isBusy =
+    isSubmittingMeal ||
+    isCreatingProduct ||
+    isUpdatingProduct ||
+    deletingProductId !== null;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -69,7 +79,12 @@ export default function AddMealModal({
   const handleSelectExternal = (product: ProductSearchItem) => {
     setSearchError(null);
     const localMatch = products.find(
-      (item) => item.name.trim().toLowerCase() === product.name.trim().toLowerCase(),
+      (item) =>
+        item.name.trim().toLowerCase() === product.name.trim().toLowerCase() &&
+        Math.round(item.calories) === Math.round(product.calories) &&
+        Math.round(item.protein * 10) === Math.round(product.protein * 10) &&
+        Math.round(item.fat * 10) === Math.round(product.fat * 10) &&
+        Math.round(item.carbs * 10) === Math.round(product.carbs * 10),
     );
     setSelectedProduct({
       id: localMatch?.id,
@@ -80,6 +95,19 @@ export default function AddMealModal({
       carbs: product.carbs,
       source: localMatch ? 'local' : 'usda',
     });
+  };
+
+  const handleDeleteLocal = async (product: ProductItem) => {
+    setSearchError(null);
+    try {
+      await deleteProduct(product.id);
+    } catch (err) {
+      if (axios.isAxiosError<{ message?: string }>(err) && err.response?.data?.message) {
+        setSearchError(err.response.data.message);
+      } else {
+        setSearchError('Could not delete custom product right now.');
+      }
+    }
   };
 
   const handleExternalSearch = useCallback(async () => {
@@ -101,7 +129,7 @@ export default function AddMealModal({
   }, [query, searchExternal]);
 
   return (
-   <div
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isBusy) {
@@ -109,18 +137,20 @@ export default function AddMealModal({
         }
       }}
     >
-      <div
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl"
-      >
+      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-neutral-950">Add food</h2>
-              <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
-                {initialMealType}
-              </span>
+              <h2 className="text-lg font-bold text-neutral-950">
+                {editingProduct ? 'Edit custom product' : 'Add food'}
+              </h2>
+              {!editingProduct && (
+                <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
+                  {initialMealType}
+                </span>
+              )}
             </div>
-            {isPastDate && (
+            {!editingProduct && isPastDate && (
               <p className="mt-0.5 text-xs text-neutral-500">
                 New entries are saved to Today&apos;s diary.
               </p>
@@ -137,7 +167,7 @@ export default function AddMealModal({
           </button>
         </div>
 
-        {!selectedProduct && (
+        {!selectedProduct && !editingProduct && (
           <div className="border-b border-neutral-100 px-6 py-3">
             <div className="grid grid-cols-2 rounded-2xl bg-neutral-100 p-1">
               <button
@@ -173,7 +203,15 @@ export default function AddMealModal({
         )}
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          {selectedProduct ? (
+          {editingProduct ? (
+            <EditProductForm
+              product={editingProduct}
+              isBusy={isUpdatingProduct}
+              onBack={() => setEditingProduct(null)}
+              onUpdateProduct={updateProduct}
+              onSuccess={() => setEditingProduct(null)}
+            />
+          ) : selectedProduct ? (
             <ProductPortionStep
               product={selectedProduct}
               mealType={initialMealType}
@@ -197,10 +235,16 @@ export default function AddMealModal({
               isLoadingProducts={isLoadingProducts}
               externalResults={externalResults}
               isSearchingExternal={isSearchingExternal}
+              deletingProductId={deletingProductId}
               error={searchError}
               onSearchExternal={handleExternalSearch}
               onSelectLocal={handleSelectLocal}
               onSelectExternal={handleSelectExternal}
+              onEditLocal={(product) => {
+                setSearchError(null);
+                setEditingProduct(product);
+              }}
+              onDeleteLocal={handleDeleteLocal}
               onSwitchToCustom={() => setActiveTab('custom')}
             />
           ) : (

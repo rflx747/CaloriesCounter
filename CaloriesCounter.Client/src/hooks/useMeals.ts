@@ -31,6 +31,13 @@ export interface CreateMealInput {
   mealType: MealTypeName;
 }
 
+export interface UpdateMealInput {
+  id: number;
+  productId: number;
+  grams: number;
+  mealType: MealTypeName;
+}
+
 export function useMeals(selectedDate: string) {
   const queryClient = useQueryClient();
   const queryKey = ['meals', selectedDate] as const;
@@ -54,6 +61,21 @@ export function useMeals(selectedDate: string) {
         mealType: MEAL_TYPE_TO_VALUE[mealType],
       };
       const response = await api.post('/api/meals', payload);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['meals'] });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, productId, grams, mealType }: UpdateMealInput) => {
+      const payload: CreateMealRequest = {
+        productId,
+        grams,
+        mealType: MEAL_TYPE_TO_VALUE[mealType],
+      };
+      const response = await api.put(`/api/meals/${id}`, payload);
       return response.data;
     },
     onSuccess: () => {
@@ -89,10 +111,12 @@ export function useMeals(selectedDate: string) {
     data: query.data,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
-    isError: query.isError,
+    error: query.error,
     refetch: query.refetch,
     createMeal: createMutation.mutateAsync,
-    isCreating: createMutation.isPending,
+    isCreatingMeal: createMutation.isPending,
+    updateMeal: updateMutation.mutateAsync,
+    isUpdatingMeal: updateMutation.isPending,
     deleteMeal: deleteMutation.mutateAsync,
     deletingId: deleteMutation.isPending ? deleteMutation.variables : null,
     copyMeals: copyMutation.mutateAsync,

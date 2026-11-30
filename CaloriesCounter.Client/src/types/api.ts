@@ -64,6 +64,7 @@ export interface CopyMealsRequest {
 
 export interface MealLogItem {
   id: number;
+  productId: number;
   productName: string;
   grams: number;
   calories: number;
