@@ -8,6 +8,7 @@ import DashboardHeader from '../components/dashboard/DashboardHeader';
 import NutritionSummaryCard from '../components/dashboard/NutritionSummaryCard';
 import WaterTrackerCard from '../components/dashboard/WaterTrackerCard';
 import MealDiarySection from '../components/dashboard/MealDiarySection';
+import AddMealModal from '../components/dashboard/AddMealModal';
 
 const EMPTY_MACROS: MacroTotals = {
   calories: 0,
@@ -31,6 +32,8 @@ export default function DashboardPage() {
     deletingId,
     copyMeals,
     isCopying,
+    createMeal,
+    isCreating,
   } = useMeals(selectedDate);
 
   const goals: MacroTotals = {
@@ -94,19 +97,20 @@ export default function DashboardPage() {
             />
 
             {addMealTarget && (
-              <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-                <span>
-                  Product picker for <strong>{addMealTarget}</strong> — coming next.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAddMealTarget(null)}
-                  className="text-xs font-medium text-gray-500 hover:text-gray-900"
-                >
-                  Close
-                </button>
-              </div>
-            )}
+            <AddMealModal
+              initialMealType={addMealTarget}
+              selectedDate={selectedDate}
+              isSubmittingMeal={isCreating}
+              onCreateMeal={async (input) => {
+                await createMeal(input);
+                const today = getTodayApiDate();
+                if (selectedDate !== today) {
+                  setSelectedDate(today);
+                }
+              }}
+              onClose={() => setAddMealTarget(null)}
+            />
+          )}
           </div>
         </div>
       </div>
