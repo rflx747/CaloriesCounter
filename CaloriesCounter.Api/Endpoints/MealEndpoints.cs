@@ -99,6 +99,7 @@ public static class MealEndpoints
                 Meals = logs.Select(m => new
                 {
                     m.Id,
+                    m.ProductId,
                     ProductName = m.Product!.Name,
                     m.Grams,
                     Calories = Math.Round(m.Product.Calories * (m.Grams / 100.0)),
