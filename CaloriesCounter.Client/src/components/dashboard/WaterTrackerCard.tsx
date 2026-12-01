@@ -1,7 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Droplets, Loader2, Plus } from 'lucide-react';
 import { useWater } from '../../hooks/useWater';
-import { getTodayApiDate } from '../../utils/date';
 import WaterLogList from './WaterLogList';
 
 interface WaterTrackerCardProps {
@@ -18,7 +17,6 @@ export default function WaterTrackerCard({
 }: WaterTrackerCardProps) {
   const [customAmount, setCustomAmount] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
-  const isToday = selectedDate === getTodayApiDate();
 
   const {
     data,
@@ -128,8 +126,7 @@ export default function WaterTrackerCard({
         />
       </div>
 
-      {isToday ? (
-        isDailyCapReached ? (
+      {isDailyCapReached ? (
           <p className="text-xs font-medium text-neutral-400 mt-4">
             Daily cap of {MAX_DAILY_ML} ml reached. Delete an entry to log more.
           </p>
@@ -185,11 +182,6 @@ export default function WaterTrackerCard({
                 </button>
               </form>
           </div>
-        )
-      ) : (
-        <p className="text-xs text-neutral-400 mt-4">
-          Switch back to Today to log new water intake.
-        </p>
       )}
 
       {(inputError || addWaterMutation.isError) && (

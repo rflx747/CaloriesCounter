@@ -4,7 +4,6 @@ import { X } from 'lucide-react';
 import type { CreateMealInput } from '../../hooks/useMeals';
 import { useProducts } from '../../hooks/useProducts';
 import type { MealTypeName, ProductItem, ProductSearchItem } from '../../types/api';
-import { getTodayApiDate } from '../../utils/date';
 import CustomProductForm from './CustomProductForm';
 import EditProductForm from './EditProductForm';
 import ProductPortionStep from './ProductPortionStep';
@@ -12,7 +11,6 @@ import ProductSearchList, { type SelectedProduct } from './ProductSearchList';
 
 interface AddMealModalProps {
   initialMealType: MealTypeName;
-  selectedDate: string;
   isSubmittingMeal: boolean;
   onCreateMeal: (input: CreateMealInput) => Promise<unknown>;
   onClose: () => void;
@@ -20,7 +18,6 @@ interface AddMealModalProps {
 
 export default function AddMealModal({
   initialMealType,
-  selectedDate,
   isSubmittingMeal,
   onCreateMeal,
   onClose,
@@ -46,7 +43,6 @@ export default function AddMealModal({
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const isPastDate = selectedDate !== getTodayApiDate();
   const isBusy =
     isSubmittingMeal ||
     isCreatingProduct ||
@@ -150,11 +146,6 @@ export default function AddMealModal({
                 </span>
               )}
             </div>
-            {!editingProduct && isPastDate && (
-              <p className="mt-0.5 text-xs text-neutral-500">
-                New entries are saved to Today&apos;s diary.
-              </p>
-            )}
           </div>
           <button
             type="button"

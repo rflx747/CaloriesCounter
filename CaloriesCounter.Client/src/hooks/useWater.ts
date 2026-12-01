@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import api from '../api/axios';
 import type { DailyWaterResponse } from '../types/api';
+import { buildConsumedAt } from '../utils/date';
 
 export function useWater(selectedDate: string) {
   const queryClient = useQueryClient();
@@ -23,7 +24,10 @@ export function useWater(selectedDate: string) {
 
   const addWaterMutation = useMutation({
     mutationFn: async (milliliters: number) => {
-      await api.post('/api/water', { milliliters });
+      await api.post('/api/water', {
+        milliliters,
+        consumedAt: buildConsumedAt(selectedDate),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['water', selectedDate] });

@@ -12,6 +12,7 @@ import type {
   MealTypeName,
   MealTypeValue,
 } from '../types/api';
+import { buildConsumedAt } from '../utils/date';
 
 const MEAL_TYPE_TO_VALUE: Record<MealTypeName, MealTypeValue> = {
   Breakfast: 0,
@@ -59,6 +60,7 @@ export function useMeals(selectedDate: string) {
         productId,
         grams,
         mealType: MEAL_TYPE_TO_VALUE[mealType],
+        consumedAt: buildConsumedAt(selectedDate),
       };
       const response = await api.post('/api/meals', payload);
       return response.data;

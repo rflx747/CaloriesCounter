@@ -104,6 +104,7 @@ export default function MealGroupCard({
         <ul className="mt-4 divide-y divide-gray-100">
           {items.map((item) => {
             const isDeleting = deletingId === item.id;
+            const hasTime = Boolean(item.time && item.time !== '00:00:00' && item.time !== '00:00');
             return (
               <li
                 key={item.id}
@@ -113,9 +114,9 @@ export default function MealGroupCard({
                   <p className="truncate text-sm font-medium text-gray-900">
                     {item.productName}
                   </p>
-                  <p className="text-xs text-gray-500">
-                    {item.grams}g · {item.time.slice(0, 5)} · P {Math.round(item.protein)}g · C{' '}
-                    {Math.round(item.carbs)}g · F {Math.round(item.fat)}g
+                 <p className="text-xs text-gray-500">
+                    {item.grams} g{hasTime ? ` · ${item.time.slice(0, 5)}` : ''} · P {Math.round(item.protein)} g · C{' '}
+                    {Math.round(item.carbs)} g · F {Math.round(item.fat)} g
                   </p>
                 </div>
 

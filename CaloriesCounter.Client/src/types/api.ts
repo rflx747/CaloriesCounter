@@ -138,4 +138,5 @@ export interface CreateMealRequest {
   productId: number;
   grams: number;
   mealType: number;
+  consumedAt?: string;
 }

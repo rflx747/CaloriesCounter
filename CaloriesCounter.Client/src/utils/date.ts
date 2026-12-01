@@ -33,3 +33,20 @@ export function formatDisplayDate(dateStr: string): string {
   const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
   return `${weekday}, ${shortDate}`;
 }
+
+export function buildConsumedAt(date: string): string {
+  if (date !== getTodayApiDate()) {
+    return `${date}T00:00:00Z`;
+  }
+
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = pad(now.getHours());
+  const m = pad(now.getMinutes());
+  const s =
+    h === '00' && m === '00' && now.getSeconds() === 0
+      ? '01'
+      : pad(now.getSeconds());
+
+  return `${date}T${h}:${m}:${s}Z`;
+}

@@ -104,14 +104,9 @@ export default function DashboardPage() {
             {addMealTarget && (
               <AddMealModal
                 initialMealType={addMealTarget}
-                selectedDate={selectedDate}
                 isSubmittingMeal={isCreatingMeal}
                 onCreateMeal={async (input) => {
                   await createMeal(input);
-                  const today = getTodayApiDate();
-                  if (selectedDate !== today) {
-                    setSelectedDate(today);
-                  }
                 }}
                 onClose={() => setAddMealTarget(null)}
               />

@@ -38,14 +38,14 @@ export default function WaterLogList({
         <div className="mt-2 space-y-2 max-h-60 overflow-y-auto pr-1">
           {logsReversed.map((log) => {
             const isDeleting = deletingId === log.id;
-
+            const hasTime = Boolean(log.time && log.time !== '00:00:00' && log.time !== '00:00');
             return (
               <div
                 key={log.id}
                 className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-neutral-50/80"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-neutral-400">{log.time}</span>
+                 {hasTime && <span className="font-mono text-neutral-400">{log.time}</span>}
                   <span className="font-semibold text-neutral-900">
                     +{log.milliliters} ml
                   </span>
