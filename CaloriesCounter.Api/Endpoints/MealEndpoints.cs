@@ -38,7 +38,9 @@ public static class MealEndpoints
             ProductId = dto.ProductId,
             Grams = dto.Grams,
             MealType = dto.MealType,
-            ConsumedAt = DateTime.UtcNow
+            ConsumedAt = dto.ConsumedAt.HasValue
+        ? DateTime.SpecifyKind(dto.ConsumedAt.Value, DateTimeKind.Utc)
+        : DateTime.UtcNow
         };
 
         db.MealLogs.Add(meal);

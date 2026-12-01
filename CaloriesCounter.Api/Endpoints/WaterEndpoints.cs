@@ -24,7 +24,9 @@ public static class WaterEndpoints
             {
                 UserId = userId,
                 Milliliters = dto.Milliliters,
-                ConsumedAt = DateTime.UtcNow
+                ConsumedAt = dto.ConsumedAt.HasValue
+            ? DateTime.SpecifyKind(dto.ConsumedAt.Value, DateTimeKind.Utc)
+            : DateTime.UtcNow
             };
 
             db.WaterLogs.Add(waterLog);
