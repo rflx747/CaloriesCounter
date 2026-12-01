@@ -21,6 +21,8 @@ const MEAL_ICONS: Record<MealTypeName, LucideIcon> = {
   Snack: Apple,
 };
 
+const roundMacro = (value: number) => Math.round(value * 10) / 10;
+
 interface MealGroupCardProps {
   mealType: MealTypeName;
   items: MealLogItem[];
@@ -65,8 +67,8 @@ export default function MealGroupCard({
               {items.length > 0 && (
                 <span>
                   {' '}
-                  · P {Math.round(totals.protein)}g · C {Math.round(totals.carbs)}g · F{' '}
-                  {Math.round(totals.fat)}g
+                  · P {roundMacro(totals.protein)}g · C {roundMacro(totals.carbs)}g · F{' '}
+                  {roundMacro(totals.fat)}g
                 </span>
               )}
             </p>
@@ -115,8 +117,8 @@ export default function MealGroupCard({
                     {item.productName}
                   </p>
                  <p className="text-xs text-gray-500">
-                    {item.grams} g{hasTime ? ` · ${item.time.slice(0, 5)}` : ''} · P {Math.round(item.protein)} g · C{' '}
-                    {Math.round(item.carbs)} g · F {Math.round(item.fat)} g
+                    {item.grams} g{hasTime ? ` · ${item.time.slice(0, 5)}` : ''} · P {roundMacro(item.protein)} g · C{' '}
+                    {roundMacro(item.carbs)} g · F {roundMacro(item.fat)} g
                   </p>
                 </div>
 

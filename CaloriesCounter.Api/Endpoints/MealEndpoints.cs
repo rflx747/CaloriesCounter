@@ -104,10 +104,10 @@ public static class MealEndpoints
                     m.ProductId,
                     ProductName = m.Product!.Name,
                     m.Grams,
-                    Calories = Math.Round(m.Product.Calories * (m.Grams / 100.0)),
-                    Protein = Math.Round(m.Product.Protein * (m.Grams / 100.0)),
-                    Fat = Math.Round(m.Product.Fat * (m.Grams / 100.0)),
-                    Carbs = Math.Round(m.Product.Carbs * (m.Grams / 100.0)),
+                    Calories = m.Product.Calories * (m.Grams / 100.0),
+                    Protein = m.Product.Protein * (m.Grams / 100.0),
+                    Fat = m.Product.Fat * (m.Grams / 100.0),
+                    Carbs = m.Product.Carbs * (m.Grams / 100.0),
                     MealType = m.MealType.ToString(),
                     Time = m.ConsumedAt.ToString("HH:mm:ss")
                 })
