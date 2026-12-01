@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import api from '../api/axios';
 import type { LoginResponse, UserProfile } from '../types/api';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
   token: string | null;
@@ -21,10 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(localStorage.getItem('token')));
 
+  const queryClient = useQueryClient();
+
   const logout = () => {
     localStorage.removeItem('token');
     setToken(null);
     setProfile(null);
+    queryClient.clear();
   };
 
   const refreshProfile = async (): Promise<UserProfile> => {
@@ -54,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<UserProfile> => {
     const { data } = await api.post<LoginResponse>('/api/auth/login', { email, password });
+    queryClient.clear();
     localStorage.setItem('token', data.token);
     setToken(data.token);
     return await refreshProfile();

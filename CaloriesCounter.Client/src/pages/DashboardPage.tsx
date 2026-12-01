@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../hooks/useMeals';
 import type { MacroTotals, MealLogItem, MealTypeName } from '../types/api';
@@ -62,10 +61,22 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           <div className="space-y-6 lg:sticky lg:top-6">
             {isLoading ? (
-              <div className="bg-white rounded-3xl border border-neutral-200/80 p-12 flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
+            <div className="bg-white rounded-3xl border border-neutral-200/80 p-6 space-y-6 animate-pulse">
+              <div className="flex items-center justify-between">
+                <div className="space-y-3">
+                  <div className="h-4 w-20 rounded-full bg-neutral-200" />
+                  <div className="h-10 w-32 rounded-xl bg-neutral-200" />
+                  <div className="h-3 w-24 rounded-full bg-neutral-100" />
+                </div>
+                <div className="h-28 w-28 rounded-full border-8 border-neutral-100" />
               </div>
-            ) : error ? (
+              <div className="grid grid-cols-3 gap-3">
+                <div className="h-20 rounded-2xl bg-neutral-100" />
+                <div className="h-20 rounded-2xl bg-neutral-100" />
+                <div className="h-20 rounded-2xl bg-neutral-100" />
+              </div>
+            </div>
+          ) : error ? (
               <div className="bg-white rounded-3xl border border-red-200 p-6 text-center">
                 <p className="text-sm font-medium text-red-600 mb-3">
                   Failed to load daily nutrition data.
@@ -90,6 +101,26 @@ export default function DashboardPage() {
           </div>
 
           <div className="space-y-4">
+            {isLoading ? (
+            <div className="space-y-3 animate-pulse">
+              <div className="h-6 w-20 rounded-lg bg-neutral-200" />
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-20 rounded-3xl border border-neutral-200/80 bg-white p-4 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-2xl bg-neutral-100" />
+                    <div className="space-y-2">
+                      <div className="h-4 w-24 rounded-full bg-neutral-200" />
+                      <div className="h-3 w-16 rounded-full bg-neutral-100" />
+                    </div>
+                  </div>
+                  <div className="h-9 w-20 rounded-full bg-neutral-100" />
+                </div>
+              ))}
+            </div>
+          ) : (
             <MealDiarySection
               selectedDate={selectedDate}
               meals={data?.meals ?? []}
@@ -100,6 +131,7 @@ export default function DashboardPage() {
               onCopyMeals={copyMeals}
               onAddMeal={setAddMealTarget}
             />
+          )}
 
             {addMealTarget && (
               <AddMealModal
