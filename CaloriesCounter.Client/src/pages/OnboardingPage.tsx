@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
-import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
+import { ArrowLeft, Loader2, LogOut, X } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import type {
@@ -23,22 +23,36 @@ import NumericStep from '../components/onboarding/NumericStep';
 import PlanResult from '../components/onboarding/PlanResult';
 
 export default function OnboardingPage() {
+  const { profile, needsOnboarding, refreshProfile, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const normalizedGoal = profile?.goal?.toLowerCase();
+  const initialGoal: GoalType | null =
+    normalizedGoal === 'cut' || normalizedGoal === 'maintain' || normalizedGoal === 'bulk'
+      ? normalizedGoal
+      : null;
+  const initialGender: Gender | null =
+    profile?.gender?.toUpperCase() === 'M'
+      ? 'M'
+      : profile?.gender?.toUpperCase() === 'F'
+        ? 'F'
+        : null;
+
   const [step, setStep] = useState(1);
 
-  const [name, setName] = useState('');
-  const [gender, setGender] = useState<Gender | null>(null);
-  const [age, setAge] = useState('20');
-  const [heightCm, setHeightCm] = useState('175');
-  const [weightKg, setWeightKg] = useState('70');
-  const [activityMultiplier, setActivityMultiplier] = useState<number | null>(1.55);
-  const [goal, setGoal] = useState<GoalType | null>(null);
+  const [name, setName] = useState(profile?.name ?? '');
+  const [gender, setGender] = useState<Gender | null>(initialGender);
+  const [age, setAge] = useState(profile?.age ? String(profile.age) : '20');
+  const [heightCm, setHeightCm] = useState(profile?.heightCm ? String(profile.heightCm) : '175');
+  const [weightKg, setWeightKg] = useState(profile?.weightKg ? String(profile.weightKg) : '70');
+  const [activityMultiplier, setActivityMultiplier] = useState<number | null>(
+    profile?.activityMultiplier ?? 1.55
+  );
+  const [goal, setGoal] = useState<GoalType | null>(initialGoal);
 
   const [calculating, setCalculating] = useState(false);
   const [dailyGoals, setDailyGoals] = useState<DailyGoals | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const { refreshProfile, logout } = useAuth();
-  const navigate = useNavigate();
 
   const trimmedName = name.trim();
   const ageNum = Number(age);
@@ -68,6 +82,10 @@ export default function OnboardingPage() {
 
   const handleBack = () => {
     setError(null);
+    if (step === 1 && !needsOnboarding) {
+      navigate('/profile');
+      return;
+    }
     if (step > 1) {
       setStep((prev) => prev - 1);
     }
@@ -162,7 +180,8 @@ export default function OnboardingPage() {
             <button
               type="button"
               onClick={handleBack}
-              disabled={step === 1}
+              disabled={step === 1 && needsOnboarding}
+              title={step === 1 && !needsOnboarding ? 'Back to Profile' : 'Previous step'}
               className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-900 hover:bg-neutral-200 disabled:opacity-0 disabled:pointer-events-none transition cursor-pointer shrink-0"
               aria-label="Previous step"
             >
@@ -176,16 +195,29 @@ export default function OnboardingPage() {
               />
             </div>
 
+            {needsOnboarding ? (
             <button
               type="button"
               onClick={logout}
               title="Log out"
-              className="w-10 h-10 rounded-full text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 flex items-center justify-center transition cursor-pointer shrink-0"
+              aria-label="Log out"
+              className="w-10 h-10 rounded-full text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              title="Cancel"
+              aria-label="Cancel"
+              className="w-10 h-10 rounded-full text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+              
           </div>
-
           {step === 1 && (
             <TextStep
               title="What's your name?"

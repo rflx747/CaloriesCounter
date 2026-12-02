@@ -54,7 +54,8 @@ public static class ProfileEndpoints
             else if (dto.ActivityMultiplier >= 1.55) activityWaterBonus = 500;
             else if (dto.ActivityMultiplier >= 1.375) activityWaterBonus = 300;
 
-            user.DailyWaterGoal = (int)Math.Round(baseWater + activityWaterBonus);
+            int rawWater = (int)Math.Round(baseWater + activityWaterBonus);
+            user.DailyWaterGoal = Math.Clamp(rawWater, 1500, 5000);
             user.DailyCaloriesGoal = Math.Round(targetCalories);
 
             double rawProtein = dto.WeightKg * proteinPerKg;
@@ -77,6 +78,12 @@ public static class ProfileEndpoints
                 user.DailyCarbsGoal = Math.Round(remainingCaloriesForCarbs / 4.0);
             }
             user.Name = dto.Name.Trim();
+            user.Age = dto.Age;
+            user.Gender = dto.Gender;
+            user.WeightKg = dto.WeightKg;
+            user.HeightCm = dto.HeightCm;
+            user.ActivityMultiplier = dto.ActivityMultiplier;
+            user.Goal = dto.Goal;
             await db.SaveChangesAsync();
 
             return Results.Ok(new
@@ -112,19 +119,32 @@ public static class ProfileEndpoints
                 dailyProteinGoal = dbUser.DailyProteinGoal,
                 dailyFatGoal = dbUser.DailyFatGoal,
                 dailyCarbsGoal = dbUser.DailyCarbsGoal,
-                dailyWaterGoal = dbUser.DailyWaterGoal
+                dailyWaterGoal = dbUser.DailyWaterGoal,
+                dbUser.Age,
+                dbUser.Gender,
+                dbUser.WeightKg,
+                dbUser.HeightCm,
+                dbUser.ActivityMultiplier,
+                dbUser.Goal
             });
         });
 
-        group.MapPut("/", async (UpdateGoalsDto dto, ClaimsPrincipal user, AppDbContext db) =>
-        {
+       group.MapPut("/", async (UpdateGoalsDto dto, IValidator<UpdateGoalsDto> validator, ClaimsPrincipal user, AppDbContext db) =>
+       {
+            var validationResult = await validator.ValidateAsync(dto);
+            if (!validationResult.IsValid)
+                return Results.ValidationProblem(validationResult.ToDictionary());
+
             var userIdString = user.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdString, out var userId)) 
+            if (!int.TryParse(userIdString, out var userId))
                 return Results.Unauthorized();
 
             var dbUser = await db.Users.FindAsync(userId);
-            if (dbUser == null) 
+            if (dbUser == null)
                 return Results.NotFound(new { message = "User not found." });
+
+            if (!string.IsNullOrWhiteSpace(dto.Name))
+                dbUser.Name = dto.Name.Trim();
 
             dbUser.DailyCaloriesGoal = dto.DailyCaloriesGoal;
             dbUser.DailyProteinGoal = dto.DailyProteinGoal;

@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import CalendarPopover from './CalendarPopover';
-import { Calendar, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
-import { formatDisplayDate, getTodayApiDate } from '../../utils/date';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Calendar, ChevronLeft, ChevronRight, LogOut, User } from "lucide-react";
+import { formatDisplayDate, getTodayApiDate } from "../../utils/date";
+import CalendarPopover from "./CalendarPopover";
 
 interface DashboardHeaderProps {
   displayName: string;
@@ -80,16 +81,27 @@ export default function DashboardHeader({
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+        
+        <div className="flex items-center gap-2">
+        <Link
+          to="/profile"
+          title="Profile & Settings"
+          aria-label="Profile and settings"
+          className="w-10 h-10 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 flex items-center justify-center transition cursor-pointer shadow-xs"
+        >
+          <User className="w-4 h-4" />
+        </Link>
 
         <button
           type="button"
           onClick={onLogout}
           title="Log out"
           aria-label="Log out"
-          className="w-10 h-10 rounded-full bg-white border border-neutral-200/80 text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 flex items-center justify-center transition cursor-pointer shadow-xs shrink-0"
+          className="w-10 h-10 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 flex items-center justify-center transition cursor-pointer shadow-xs"
         >
           <LogOut className="w-4 h-4" />
         </button>
+      </div>
       </div>
     </header>
   );

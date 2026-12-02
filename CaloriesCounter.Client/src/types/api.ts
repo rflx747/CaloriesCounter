@@ -16,6 +16,12 @@ export interface UserProfile {
   dailyFatGoal: number;
   dailyCarbsGoal: number;
   dailyWaterGoal: number;
+  age?: number | null;
+  gender?: string | null;
+  weightKg?: number | null;
+  heightCm?: number | null;
+  activityMultiplier?: number | null;
+  goal?: string | null;
 }
 
 export type Gender = 'M' | 'F';
@@ -139,4 +145,13 @@ export interface CreateMealRequest {
   grams: number;
   mealType: number;
   consumedAt?: string;
+}
+
+export interface UpdateGoalsRequest {
+  dailyCaloriesGoal: number;
+  dailyProteinGoal: number;
+  dailyFatGoal: number;
+  dailyCarbsGoal: number;
+  dailyWaterGoal: number;
+  name?: string;
 }

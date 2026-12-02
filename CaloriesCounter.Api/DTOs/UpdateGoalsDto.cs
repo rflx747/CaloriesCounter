@@ -5,5 +5,6 @@ public record UpdateGoalsDto(
     double DailyProteinGoal,
     double DailyFatGoal,
     double DailyCarbsGoal,
-    int DailyWaterGoal
+    int DailyWaterGoal,
+    string? Name = null
 );

@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import AuthPage from './pages/AuthPage';
 import OnboardingPage from './pages/OnboardingPage';
 import DashboardPage from './pages/DashboardPage';
+import ProfilePage from './pages/ProfilePage';
 
 function FullScreenLoader() {
   return (
@@ -53,6 +54,19 @@ function AppRoutes() {
           )
         }
       />
+
+      <Route
+          path="/profile"
+          element={
+            !isAuthenticated ? (
+              <Navigate to="/auth" replace />
+            ) : needsOnboarding ? (
+              <Navigate to="/onboarding" replace />
+            ) : (
+              <ProfilePage />
+            )
+          }
+        />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

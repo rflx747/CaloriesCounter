@@ -591,6 +591,12 @@ namespace CaloriesCounter.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<double?>("ActivityMultiplier")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("Age")
+                        .HasColumnType("integer");
+
                     b.Property<double>("DailyCaloriesGoal")
                         .HasColumnType("double precision");
 
@@ -610,6 +616,15 @@ namespace CaloriesCounter.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<char?>("Gender")
+                        .HasColumnType("character(1)");
+
+                    b.Property<string>("Goal")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("HeightCm")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -617,6 +632,9 @@ namespace CaloriesCounter.Api.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double?>("WeightKg")
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 

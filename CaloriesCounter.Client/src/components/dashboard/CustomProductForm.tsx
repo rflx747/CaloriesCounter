@@ -120,7 +120,7 @@ export default function CustomProductForm({
         <label className="block text-xs font-semibold text-neutral-700">Product name</label>
         <input
           type="text"
-          maxLength={100}
+          maxLength={30}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Homemade chicken cutlet"
