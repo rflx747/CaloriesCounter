@@ -1,16 +1,35 @@
 namespace CaloriesCounter.Api.DTOs;
 
-public class AnalyticsSummaryDto
-{
-    public int DaysCalculated { get; set; }
-    public double TotalCalories { get; set; }
-    public double AverageDailyCalories { get; set; }
-    
-    public double TotalProtein { get; set; }
-    public double TotalFat { get; set; }
-    public double TotalCarbs { get; set; }
+public record DailyAnalyticsDto(
+    string Date,
+    double Calories,
+    double Protein,
+    double Fat,
+    double Carbs,
+    int WaterMl
+);
 
-    public double ProteinPercentage { get; set; }
-    public double FatPercentage { get; set; }
-    public double CarbsPercentage { get; set; }
-}
+public record AnalyticsSummaryDto(
+    int DaysCalculated,
+    int DaysLogged,
+    int DaysOnTarget,
+    double TotalCalories,
+    double TotalProtein,
+    double TotalFat,
+    double TotalCarbs,
+    int TotalWaterMl,
+    double AverageDailyCalories,
+    double AverageDailyProtein,
+    double AverageDailyFat,
+    double AverageDailyCarbs,
+    int AverageDailyWaterMl,
+    double ProteinPercentage,
+    double FatPercentage,
+    double CarbsPercentage,
+    double CaloriesGoal,
+    double ProteinGoal,
+    double FatGoal,
+    double CarbsGoal,
+    int WaterGoalMl,
+    List<DailyAnalyticsDto> DailyBreakdown
+);

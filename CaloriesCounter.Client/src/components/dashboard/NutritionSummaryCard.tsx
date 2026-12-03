@@ -12,37 +12,41 @@ interface MacroBarProps {
   consumed: number;
   goal: number;
   barColor: string;
+  dotColor: string;
 }
 
-function MacroBar({ label, consumed, goal, barColor }: MacroBarProps) {
-  const safeGoal = goal > 0 ? goal : 1;
-  const percent = Math.min((consumed / safeGoal) * 100, 100);
-  const isOver = consumed > goal && goal > 0;
+function MacroBar({ label, consumed, goal, barColor, dotColor }: MacroBarProps) {
+  const roundedConsumed = Math.round(consumed);
+  const roundedGoal = Math.round(goal);
+  const pct = goal > 0 ? Math.min((consumed / goal) * 100, 100) : 0;
+  const overAmount = goal > 0 && roundedConsumed > roundedGoal ? roundedConsumed - roundedGoal : 0;
 
   return (
     <div className="bg-neutral-50/80 border border-neutral-200/70 rounded-2xl p-4">
       <div className="flex items-baseline justify-between mb-2">
-        <span className="text-xs font-semibold text-neutral-500">{label}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500">
+          <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+          {label}
+        </span>
         <span className="text-xs font-medium text-neutral-400">
-          / {Math.round(goal)}g
+          / {roundedGoal}g
         </span>
       </div>
-
-      <p
-        className={`text-xl font-bold tracking-tight ${
-          isOver ? 'text-red-600' : 'text-neutral-950'
-        }`}
-      >
-        {Math.round(consumed)}
-        <span className="text-sm font-medium text-neutral-400 ml-0.5">g</span>
-      </p>
-
-      <div className="h-1.5 w-full bg-neutral-200/80 rounded-full overflow-hidden mt-3">
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-xl font-bold tracking-tight text-neutral-900">
+          {roundedConsumed}
+          <span className="text-xs font-medium text-neutral-400 ml-0.5">g</span>
+        </span>
+        {overAmount > 0 && (
+          <span className="text-[11px] font-medium text-neutral-500">
+            +{overAmount}g
+          </span>
+        )}
+      </div>
+      <div className="mt-3 h-1.5 w-full bg-neutral-200/80 rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-red-500' : barColor
-          }`}
-          style={{ width: `${percent}%` }}
+          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+          style={{ width: `${pct}%` }}
         />
       </div>
     </div>
@@ -54,56 +58,82 @@ export default function NutritionSummaryCard({
   goals,
   isFetching = false,
 }: NutritionSummaryCardProps) {
-  const calorieGoal = Math.round(goals.calories);
-  const calorieConsumed = Math.round(consumed.calories);
-  const remaining = calorieGoal - calorieConsumed;
+  const caloriesGoal = Math.round(goals.calories);
+  const caloriesConsumed = Math.round(consumed.calories);
+  const remaining = caloriesGoal - caloriesConsumed;
+
+  const rawPercent =
+    caloriesGoal > 0 ? Math.round((caloriesConsumed / caloriesGoal) * 100) : 0;
+  const ringProgress =
+    caloriesGoal > 0 ? Math.min(caloriesConsumed / caloriesGoal, 1) : 0;
+
   const isOver = remaining < 0;
+  const isOnTarget =
+    caloriesGoal > 0 &&
+    caloriesConsumed > 0 &&
+    Math.abs(caloriesConsumed - caloriesGoal) <= caloriesGoal * 0.1;
+  const isHighOver = caloriesGoal > 0 && caloriesConsumed > caloriesGoal * 1.1;
 
-  const progress =
-    calorieGoal > 0 ? Math.min(calorieConsumed / calorieGoal, 1) : 0;
+  const ringColor = isOnTarget
+    ? 'text-emerald-500'
+    : isHighOver
+      ? 'text-amber-500'
+      : 'text-indigo-500';
 
-  const radius = 58;
+  const statusTextColor = isHighOver
+    ? 'text-amber-600'
+    : isOnTarget
+      ? 'text-emerald-600'
+      : 'text-neutral-500';
+
+  const statusText = isHighOver
+    ? 'kcal over daily goal'
+    : isOver
+      ? 'kcal over · on target'
+      : isOnTarget
+        ? 'kcal left · on target'
+        : 'kcal remaining';
+
+  const radius = 56;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
+  const strokeDashoffset = circumference * (1 - ringProgress);
 
   return (
     <section
-      className={`bg-white rounded-3xl border border-neutral-200/80 shadow-xs p-6 sm:p-7 transition-opacity ${
+      className={`bg-white rounded-3xl border border-neutral-200/80 shadow-sm p-6 sm:p-7 transition-opacity ${
         isFetching ? 'opacity-70' : 'opacity-100'
       }`}
     >
       <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="text-center sm:text-left">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 mb-2">
-            <Flame className="w-4 h-4 text-neutral-900" />
+            <Flame className="w-4 h-4 text-amber-500" />
             <span>Calories</span>
           </div>
-
-          <div className="text-5xl font-bold tracking-tight text-neutral-950">
-            {Math.abs(remaining)}
-          </div>
-
-          <p
-            className={`text-sm font-medium mt-1 ${
-              isOver ? 'text-red-600' : 'text-neutral-500'
+          <div
+            className={`text-5xl font-bold tracking-tight ${
+              isHighOver ? 'text-amber-600' : 'text-neutral-900'
             }`}
           >
-            {isOver ? 'kcal over daily goal' : 'kcal remaining'}
-          </p>
+            {Math.abs(remaining)}
+          </div>
+          <div className={`text-sm font-medium mt-1 ${statusTextColor}`}>
+            {statusText}
+          </div>
 
-          <div className="flex items-center justify-center sm:justify-start gap-5 mt-5 pt-4 border-t border-neutral-100 text-sm">
+          <div className="flex items-center justify-center sm:justify-start gap-6 mt-5 pt-4 border-t border-neutral-100 text-sm">
             <div>
-              <span className="text-neutral-400 block text-xs">Eaten</span>
-              <span className="font-semibold text-neutral-950">
-                {calorieConsumed} kcal
-              </span>
+              <div className="text-neutral-400 text-xs">Eaten</div>
+              <div className="font-semibold text-neutral-900">
+                {caloriesConsumed} kcal
+              </div>
             </div>
             <div className="w-px h-7 bg-neutral-200" />
             <div>
-              <span className="text-neutral-400 block text-xs">Daily Goal</span>
-              <span className="font-semibold text-neutral-950">
-                {calorieGoal} kcal
-              </span>
+              <div className="text-neutral-400 text-xs">Daily goal</div>
+              <div className="font-semibold text-neutral-900">
+                {caloriesGoal} kcal
+              </div>
             </div>
           </div>
         </div>
@@ -116,7 +146,7 @@ export default function NutritionSummaryCard({
               r={radius}
               fill="none"
               stroke="currentColor"
-              strokeWidth="12"
+              strokeWidth="10"
               className="text-neutral-100"
             />
             <circle
@@ -125,22 +155,19 @@ export default function NutritionSummaryCard({
               r={radius}
               fill="none"
               stroke="currentColor"
-              strokeWidth="12"
+              strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
-              className={`transition-all duration-500 ${
-                isOver ? 'text-red-500' : 'text-neutral-950'
-              }`}
+              className={`transition-all duration-500 ${ringColor}`}
             />
           </svg>
-
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-neutral-950">
-              {Math.round(progress * 100)}%
+            <span className="text-2xl font-bold text-neutral-900">
+              {rawPercent}%
             </span>
             <span className="text-[11px] font-medium text-neutral-400">
-              of goal
+              {isOnTarget ? 'on target' : 'of goal'}
             </span>
           </div>
         </div>
@@ -151,19 +178,22 @@ export default function NutritionSummaryCard({
           label="Protein"
           consumed={consumed.protein}
           goal={goals.protein}
-          barColor="bg-neutral-950"
+          barColor="bg-rose-400"
+          dotColor="bg-rose-400"
         />
         <MacroBar
           label="Carbs"
           consumed={consumed.carbs}
           goal={goals.carbs}
-          barColor="bg-neutral-700"
+          barColor="bg-cyan-500"
+          dotColor="bg-cyan-500"
         />
         <MacroBar
           label="Fat"
           consumed={consumed.fat}
           goal={goals.fat}
-          barColor="bg-neutral-500"
+          barColor="bg-purple-500"
+          dotColor="bg-purple-500"
         />
       </div>
     </section>

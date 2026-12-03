@@ -102,16 +102,38 @@ export interface DailyWaterResponse {
   logs: WaterLogItem[];
 }
 
+export interface DailyAnalytics {
+  date: string;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  waterMl: number;
+}
+
 export interface AnalyticsSummary {
   daysCalculated: number;
+  daysLogged: number;
+  daysOnTarget: number;
   totalCalories: number;
-  averageDailyCalories: number;
   totalProtein: number;
   totalFat: number;
   totalCarbs: number;
+  totalWaterMl: number;
+  averageDailyCalories: number;
+  averageDailyProtein: number;
+  averageDailyFat: number;
+  averageDailyCarbs: number;
+  averageDailyWaterMl: number;
   proteinPercentage: number;
   fatPercentage: number;
   carbsPercentage: number;
+  caloriesGoal: number;
+  proteinGoal: number;
+  fatGoal: number;
+  carbsGoal: number;
+  waterGoalMl: number;
+  dailyBreakdown: DailyAnalytics[];
 }
 
 export interface ProductItem {

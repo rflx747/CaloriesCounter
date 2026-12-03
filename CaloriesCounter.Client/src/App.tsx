@@ -4,6 +4,7 @@ import AuthPage from './pages/AuthPage';
 import OnboardingPage from './pages/OnboardingPage';
 import DashboardPage from './pages/DashboardPage';
 import ProfilePage from './pages/ProfilePage';
+import AnalyticsPage from "./pages/AnalyticsPage";
 
 function FullScreenLoader() {
   return (
@@ -64,6 +65,18 @@ function AppRoutes() {
               <Navigate to="/onboarding" replace />
             ) : (
               <ProfilePage />
+            )
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            !isAuthenticated ? (
+              <Navigate to="/auth" replace />
+            ) : needsOnboarding ? (
+              <Navigate to="/onboarding" replace />
+            ) : (
+              <AnalyticsPage />
             )
           }
         />

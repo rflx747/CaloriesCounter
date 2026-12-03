@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, ChevronLeft, ChevronRight, LogOut, User } from "lucide-react";
 import { formatDisplayDate, getTodayApiDate } from "../../utils/date";
 import CalendarPopover from "./CalendarPopover";
+import { BarChart3, Calendar, ChevronLeft, ChevronRight, LogOut, User } from "lucide-react";
 
 interface DashboardHeaderProps {
   displayName: string;
@@ -83,14 +83,22 @@ export default function DashboardHeader({
         </div>
         
         <div className="flex items-center gap-2">
-        <Link
-          to="/profile"
-          title="Profile & Settings"
-          aria-label="Profile and settings"
-          className="w-10 h-10 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 flex items-center justify-center transition cursor-pointer shadow-xs"
-        >
-          <User className="w-4 h-4" />
-        </Link>
+          <Link
+            to="/analytics"
+            title="Analytics"
+            aria-label="Analytics"
+            className="w-10 h-10 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 flex items-center justify-center transition-colors shadow-xs"
+          >
+            <BarChart3 className="w-4 h-4" />
+          </Link>
+          <Link
+            to="/profile"
+            title="Profile & Settings"
+            aria-label="Profile and settings"
+            className="w-10 h-10 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 flex items-center justify-center transition-colors shadow-xs"
+          >
+            <User className="w-4 h-4" />
+          </Link>
 
         <button
           type="button"
