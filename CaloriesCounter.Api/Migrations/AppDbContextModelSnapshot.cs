@@ -625,6 +625,9 @@ namespace CaloriesCounter.Api.Migrations
                     b.Property<double?>("HeightCm")
                         .HasColumnType("double precision");
 
+                    b.Property<bool>("IsEmailVerified")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
