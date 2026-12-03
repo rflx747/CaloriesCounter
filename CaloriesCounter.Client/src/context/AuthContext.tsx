@@ -10,7 +10,11 @@ interface AuthContextType {
   isAuthenticated: boolean;
   needsOnboarding: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  register: (email: string, password: string) => Promise<UserProfile>;
+  register: (email: string, password: string) => Promise<void>;
+  verifyEmail: (email: string, code: string) => Promise<UserProfile>;
+  resendCode: (email: string) => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<UserProfile>;
 }
@@ -20,7 +24,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(Boolean(localStorage.getItem('token')));
+  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(localStorage.getItem('token')));
 
   const queryClient = useQueryClient();
 
@@ -64,9 +68,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return await refreshProfile();
   };
 
-  const register = async (email: string, password: string): Promise<UserProfile> => {
+  const register = async (email: string, password: string): Promise<void> => {
     await api.post('/api/auth/register', { email, password });
-    return await login(email, password);
+  };
+
+  const verifyEmail = async (email: string, code: string): Promise<UserProfile> => {
+    const { data } = await api.post<LoginResponse>('/api/auth/verify-email', { email, code });
+    queryClient.clear();
+    localStorage.setItem('token', data.token);
+    setToken(data.token);
+    return await refreshProfile();
+  };
+
+  const resendCode = async (email: string): Promise<void> => {
+    await api.post('/api/auth/resend-code', { email });
+  };
+
+  const forgotPassword = async (email: string): Promise<void> => {
+    await api.post('/api/auth/forgot-password', { email });
+  };
+
+  const resetPassword = async (email: string, code: string, newPassword: string): Promise<void> => {
+    await api.post('/api/auth/reset-password', { email, code, newPassword });
   };
 
   const isAuthenticated = Boolean(token && profile);
@@ -82,6 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         needsOnboarding,
         login,
         register,
+        verifyEmail,
+        resendCode,
+        forgotPassword,
+        resetPassword,
         logout,
         refreshProfile,
       }}
