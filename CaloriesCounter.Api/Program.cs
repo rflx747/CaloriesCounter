@@ -7,6 +7,8 @@ using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.Endpoints;
 using FluentValidation;
 using CaloriesCounter.Api.Middleware;
+using StackExchange.Redis;
+using CaloriesCounter.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +66,15 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader();  
     });
 });
+
+
+
+var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
+var redisOptions = ConfigurationOptions.Parse(redisConnection);
+redisOptions.AbortOnConnectFail = false;
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisOptions));
+builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

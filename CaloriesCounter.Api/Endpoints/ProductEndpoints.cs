@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.Models;
 using CaloriesCounter.Api.DTOs;
+using CaloriesCounter.Api.Services;
 
 namespace CaloriesCounter.Api.Endpoints;
 
@@ -45,9 +46,7 @@ public static class ProductEndpoints
             return Results.Ok(product);
         }).RequireAuthorization();
 
-    group.MapGet("/search", async (string query, bool? externalOnly, System.Security.Claims.ClaimsPrincipal user, IHttpClientFactory clientFactory, AppDbContext db) =>
-        {
-            try
+    group.MapGet("/search", async (string query, bool? externalOnly, System.Security.Claims.ClaimsPrincipal user, IHttpClientFactory clientFactory, AppDbContext db, ICacheService cache) =>
             {
                 if (externalOnly != true)
                 {
@@ -71,6 +70,19 @@ public static class ProductEndpoints
                         return Results.Ok(localProducts);
                     }
                 }
+
+                if (string.IsNullOrWhiteSpace(query))
+                    return Results.Ok(Array.Empty<ProductSearchDto>());
+
+                var normalizedQuery = query.Trim().ToLowerInvariant();
+                var cacheKey = $"usda:search:{normalizedQuery}";
+
+                var cachedProducts = await cache.GetAsync<List<ProductSearchDto>>(cacheKey);
+                if (cachedProducts is not null)
+                {
+                    return Results.Ok(cachedProducts);
+                }
+
             var client = clientFactory.CreateClient();
             
             client.DefaultRequestHeaders.Add("User-Agent", "CaloriesCounterApp/1.0");
@@ -80,7 +92,7 @@ public static class ProductEndpoints
             var firstWord = query.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
 
             var url = $"https://api.nal.usda.gov/fdc/v1/foods/search?query={encodedQuery}&pageSize=20&api_key={apiKey}";
-            
+            try {
             var response = await client.GetFromJsonAsync<UsdaResponse>(url);
 
             if (response?.Foods == null || !response.Foods.Any())
@@ -90,18 +102,21 @@ public static class ProductEndpoints
 
             var result = response.Foods
                 .Where(f => !string.IsNullOrWhiteSpace(f.Description))
-                .OrderByDescending(f => f.Description!.Contains(firstWord, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(f => f.Description!.Equals(firstWord, StringComparison.OrdinalIgnoreCase))
                 .ThenByDescending(f => f.Description!.StartsWith(firstWord, StringComparison.OrdinalIgnoreCase))
                 .ThenBy(f => f.Description!.Length)
-                .Select(f => new
+                .Select(f => new ProductSearchDto
                 {
-                    name = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(f.Description!.ToLower()),
-                    calories = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Energy") && n.UnitName == "KCAL")?.Value ?? 0, 1),
-                    protein = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Protein"))?.Value ?? 0, 1),
-                    fat = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("lipid"))?.Value ?? 0, 1),
-                    carbs = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Carbohydrate"))?.Value ?? 0, 1)
+                    Name = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(f.Description!.ToLower()),
+                    Calories = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Energy") && n.UnitName == "KCAL")?.Value ?? 0, 1),
+                    Protein = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Protein"))?.Value ?? 0, 1),
+                    Fat = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("lipid"))?.Value ?? 0, 1),
+                    Carbs = Math.Round(f.Nutrients.FirstOrDefault(n => n.Name != null && n.Name.Contains("Carbohydrate"))?.Value ?? 0, 1)
                 })
-                .Take(10); 
+                .Take(10)
+                .ToList();
+
+            await cache.SetAsync(cacheKey, result, TimeSpan.FromHours(24));
 
             return Results.Ok(result);
         }
