@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Globe, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Globe, Loader2, Plus, Search } from 'lucide-react';
 import type { ProductItem, ProductSearchItem } from '../../types/api';
+import ProductRow, { roundMacro } from './ProductRow';
 
 export interface SelectedProduct {
   id?: number;
   name: string;
   calories: number;
   protein: number;
-  fat: number;
   carbs: number;
+  fat: number;
+  isCustom?: boolean;
   source: 'local' | 'usda';
 }
 
@@ -29,8 +31,6 @@ interface ProductSearchListProps {
   onSwitchToCustom: () => void;
 }
 
-const roundMacro = (value: number) => Math.round(value * 10) / 10;
-
 const getProductKey = (item: {
   name: string;
   calories: number;
@@ -40,8 +40,7 @@ const getProductKey = (item: {
 }) =>
   `${item.name.trim().toLowerCase()}|${Math.round(item.calories)}|${roundMacro(item.protein)}|${roundMacro(item.carbs)}|${roundMacro(item.fat)}`;
 
-
-  const isValidNutrition = (item: ProductSearchItem) =>
+const isValidNutrition = (item: ProductSearchItem) =>
   item.calories >= 0 &&
   item.calories <= 1000 &&
   item.protein >= 0 &&
@@ -51,87 +50,6 @@ const getProductKey = (item: {
   item.fat >= 0 &&
   item.fat <= 100 &&
   item.protein + item.carbs + item.fat <= 105;
-
-interface ProductRowProps {
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  isCustom?: boolean;
-  isDeleting?: boolean;
-  onClick: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
-}
-
-function ProductRow({
-  name,
-  calories,
-  protein,
-  carbs,
-  fat,
-  isCustom = false,
-  isDeleting = false,
-  onClick,
-  onEdit,
-  onDelete,
-}: ProductRowProps) {
-  return (
-    <div className="flex w-full items-center justify-between gap-2 rounded-2xl border border-neutral-100 px-3.5 py-2.5 transition hover:border-neutral-300 hover:bg-neutral-50">
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left cursor-pointer"
-      >
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-medium text-neutral-900">{name}</p>
-            {isCustom && (
-              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600">
-                Custom
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-neutral-400">
-            P {roundMacro(protein)}g · C {roundMacro(carbs)}g · F {roundMacro(fat)}g
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-sm font-semibold text-neutral-950">{Math.round(calories)} kcal</p>
-          <p className="text-[10px] text-neutral-400">per 100g</p>
-        </div>
-      </button>
-
-      {isCustom && onEdit && onDelete && (
-        <div className="flex shrink-0 items-center gap-0.5 border-l border-neutral-100 pl-2">
-          <button
-            type="button"
-            disabled={isDeleting}
-            onClick={onEdit}
-            aria-label={`Edit ${name}`}
-            className="rounded-full p-1.5 text-neutral-400 transition hover:bg-neutral-200/70 hover:text-neutral-900 disabled:opacity-50 cursor-pointer"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={isDeleting}
-            onClick={onDelete}
-            aria-label={`Delete ${name}`}
-            className="rounded-full p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 cursor-pointer"
-          >
-            {isDeleting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function ProductSearchList({
   query,
@@ -179,6 +97,7 @@ export default function ProductSearchList({
       lastAutoQueryRef.current = '';
       return;
     }
+
     if (
       isLoadingProducts ||
       isSearchingExternal ||
@@ -206,9 +125,8 @@ export default function ProductSearchList({
   const hasLocal = filteredLocalProducts.length > 0;
   const hasExternal =
     filteredExternalResults !== null && filteredExternalResults.length > 0;
-  const hasEmptyExternalWithLocal =
+  const hasEmptyExternalResults =
     !isSearchingExternal &&
-    hasLocal &&
     filteredExternalResults !== null &&
     filteredExternalResults.length === 0;
   const isWaitingAutoUsda =
@@ -237,13 +155,12 @@ export default function ProductSearchList({
             className="w-full rounded-full border border-neutral-200 py-2.5 pl-10 pr-4 text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-neutral-900"
           />
         </div>
-
         <button
           type="button"
           title="Search online food database"
           disabled={isSearchingExternal || trimmedQuery.length < 2}
           onClick={onSearchExternal}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
           {isSearchingExternal ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -263,7 +180,7 @@ export default function ProductSearchList({
         </div>
       )}
 
-      {hasEmptyExternalWithLocal && (
+      {hasEmptyExternalResults && (
         <p className="rounded-2xl border border-dashed border-neutral-200 px-3.5 py-2.5 text-center text-xs text-neutral-500">
           No additional online results found for &ldquo;{trimmedQuery}&rdquo;.
         </p>
@@ -319,7 +236,7 @@ export default function ProductSearchList({
         </div>
       ) : !isSearchingExternal && !isWaitingAutoUsda && !hasExternal ? (
         <div className="rounded-2xl border border-dashed border-neutral-200 p-5 text-center">
-          <p className="text-xs text-neutral-500">
+          <p className="text-sm text-neutral-500">
             {trimmedQuery
               ? `Nothing found in catalog or online for "${trimmedQuery}".`
               : 'No products in catalog yet.'}
@@ -327,7 +244,7 @@ export default function ProductSearchList({
           <button
             type="button"
             onClick={onSwitchToCustom}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-100 cursor-pointer"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Create custom

@@ -57,17 +57,25 @@ builder.Services.AddAuthorization();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddHttpClient();
 
+var frontendUrl = builder.Configuration["FrontendUrl"];
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowClient", policy =>
     {
-        policy.AllowAnyOrigin()   
-              .AllowAnyMethod()   
-              .AllowAnyHeader();  
+        if (!string.IsNullOrWhiteSpace(frontendUrl))
+        {
+            policy.WithOrigins(frontendUrl, "http://localhost:5173")
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
     });
 });
-
-
 
 var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
 var redisOptions = ConfigurationOptions.Parse(redisConnection);
@@ -103,6 +111,7 @@ app.MapAnalyticsEndpoints();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
     var demoSeeder = scope.ServiceProvider.GetRequiredService<DemoSeeder>();
     await demoSeeder.EnsureDemoAccountAsync(db);
 }
