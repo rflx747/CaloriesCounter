@@ -78,6 +78,8 @@ builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+builder.Services.AddScoped<DemoSeeder>();
+
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors("AllowClient");
@@ -97,5 +99,12 @@ app.MapMealEndpoints();
 app.MapProfileEndpoints();
 app.MapWaterEndpoints();
 app.MapAnalyticsEndpoints();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var demoSeeder = scope.ServiceProvider.GetRequiredService<DemoSeeder>();
+    await demoSeeder.EnsureDemoAccountAsync(db);
+}
 
 app.Run();

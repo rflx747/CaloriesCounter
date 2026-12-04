@@ -17,6 +17,7 @@ interface AuthContextType {
   resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<UserProfile>;
+  loginAsDemo: () => Promise<UserProfile>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -68,6 +69,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return await refreshProfile();
   };
 
+const loginAsDemo = async (): Promise<UserProfile> => {
+  const now = new Date();
+  const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const { data } = await api.post<LoginResponse>(`/api/auth/demo?date=${localDate}`);
+  queryClient.clear();
+  localStorage.setItem('token', data.token);
+  setToken(data.token);
+  return await refreshProfile();
+};
+
   const register = async (email: string, password: string): Promise<void> => {
     await api.post('/api/auth/register', { email, password });
   };
@@ -104,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated,
         needsOnboarding,
         login,
+        loginAsDemo,
         register,
         verifyEmail,
         resendCode,

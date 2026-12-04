@@ -1,8 +1,8 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
-import { ArrowLeft, Eye, EyeOff, Flame, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ArrowLeft, Eye, EyeOff, Flame, Loader2, Sparkles } from 'lucide-react';
 
 type AuthMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -36,8 +36,9 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [demoLoading, setDemoLoading] = useState(false);
 
-  const { login, register, verifyEmail, resendCode, forgotPassword, resetPassword } = useAuth();
+  const { login, register, verifyEmail, resendCode, forgotPassword, resetPassword, loginAsDemo } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -150,6 +151,22 @@ export default function AuthPage() {
       setResending(false);
     }
   };
+  
+  const handleDemoLogin = async () => {
+  if (submitting || demoLoading) return;
+  setError('');
+  setInfo('');
+  setDemoLoading(true);
+
+  try {
+    await loginAsDemo();
+    navigate('/', { replace: true });
+  } catch (err) {
+    setError(getErrorMessage(err, 'Unable to start demo session.'));
+  } finally {
+    setDemoLoading(false);
+  }
+};
 
   const titles: Record<AuthMode, { heading: string; subtitle: string; submit: string }> = {
     login: {
@@ -360,6 +377,32 @@ export default function AuthPage() {
             {current.submit}
           </button>
         </form>
+
+        {(mode === 'login' || mode === 'register') && (
+        <div className="mt-5">
+          <div className="relative flex items-center justify-center mb-4">
+            <div className="w-full border-t border-neutral-200" />
+            <span className="bg-white px-3 text-xs font-medium text-neutral-400 uppercase tracking-wider">
+              or
+            </span>
+            <div className="w-full border-t border-neutral-200" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={submitting || demoLoading}
+            className="w-full py-3.5 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-900 font-semibold text-sm hover:bg-neutral-100 active:scale-[0.99] disabled:opacity-50 transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            {demoLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            Try Demo Account
+          </button>
+        </div>
+      )}
 
         {(mode === 'verify' || mode === 'reset') && (
           <div className="mt-5 text-center">

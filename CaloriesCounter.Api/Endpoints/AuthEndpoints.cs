@@ -8,6 +8,7 @@ using CaloriesCounter.Api.Models;
 using CaloriesCounter.Api.DTOs;
 using CaloriesCounter.Api.Data;
 using CaloriesCounter.Api.Services;
+using System.Globalization;
 
 namespace CaloriesCounter.Api.Endpoints;
 
@@ -126,6 +127,22 @@ public static class AuthEndpoints
 
             var tokenString = GenerateJwtToken(user, jwtKey);
             return Results.Ok(new { token = tokenString });
+        });
+
+        group.MapPost("/demo", async (string? date, AppDbContext db, DemoSeeder demoSeeder) =>
+        {
+            DateTime? targetDate = DateTime.TryParseExact(
+                date,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var parsed)
+                ? parsed
+                : null;
+
+            var demoUser = await demoSeeder.EnsureDemoAccountAsync(db, targetDate, forceReset: true);
+            var token = GenerateJwtToken(demoUser, jwtKey);
+            return Results.Ok(new { token });
         });
 
         group.MapPost("/forgot-password", async (
