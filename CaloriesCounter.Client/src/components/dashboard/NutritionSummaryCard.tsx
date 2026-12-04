@@ -22,13 +22,13 @@ function MacroBar({ label, consumed, goal, barColor, dotColor }: MacroBarProps) 
   const overAmount = goal > 0 && roundedConsumed > roundedGoal ? roundedConsumed - roundedGoal : 0;
 
   return (
-    <div className="bg-neutral-50/80 border border-neutral-200/70 rounded-2xl p-4">
-      <div className="flex items-baseline justify-between mb-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500">
-          <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+    <div className="bg-neutral-50/80 border border-neutral-200/70 rounded-2xl p-3 sm:p-4">
+      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between mb-1.5 sm:mb-1">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 whitespace-nowrap">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
           {label}
         </span>
-        <span className="text-xs font-medium text-neutral-400">
+        <span className="text-[11px] sm:text-xs font-medium text-neutral-400 whitespace-nowrap">
           / {roundedGoal}g
         </span>
       </div>

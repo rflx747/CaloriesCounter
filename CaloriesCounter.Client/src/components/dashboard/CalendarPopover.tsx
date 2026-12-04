@@ -137,10 +137,9 @@ const yearOptions = years.map((year) => ({
 
   return (
     <>
-      <div className="fixed inset-0 z-40" onClick={onClose} />
       <div
-        className={`absolute top-full z-50 mt-2 w-72 rounded-3xl border border-neutral-200/90 bg-white p-4 shadow-xl ${
-          align === 'right' ? 'right-0' : 'left-0'
+        className={`absolute top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-xl ${
+          align === 'right' ? '-left-10 sm:left-auto sm:right-0' : 'left-0'
         }`}
       >
         <div className="mb-3 flex items-center justify-between gap-1">

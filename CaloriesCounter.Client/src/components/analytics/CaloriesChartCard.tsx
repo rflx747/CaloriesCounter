@@ -14,10 +14,9 @@ import { DailyTooltip, getCalorieBarColor, type ChartDay } from './ChartUtils';
 interface CaloriesChartCardProps {
   data: AnalyticsSummary;
   chartData: ChartDay[];
-  xAxisInterval: number;
 }
 
-export default function CaloriesChartCard({ data, chartData, xAxisInterval }: CaloriesChartCardProps) {
+export default function CaloriesChartCard({ data, chartData}: CaloriesChartCardProps) {
   const calorieData = chartData.map((d) => ({
     ...d,
     fill: getCalorieBarColor(d.calories, data.caloriesGoal),
@@ -60,7 +59,8 @@ export default function CaloriesChartCard({ data, chartData, xAxisInterval }: Ca
               tick={{ fontSize: 11, fill: '#737373' }}
               tickLine={false}
               axisLine={false}
-              interval={xAxisInterval}
+              interval="preserveStartEnd"
+              minTickGap={24}
             />
             <YAxis
               domain={[0, caloriesMax]}

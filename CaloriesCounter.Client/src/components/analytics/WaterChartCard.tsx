@@ -14,10 +14,9 @@ import { DailyTooltip, type ChartDay } from './ChartUtils';
 interface WaterChartCardProps {
   data: AnalyticsSummary;
   chartData: ChartDay[];
-  xAxisInterval: number;
 }
 
-export default function WaterChartCard({ data, chartData, xAxisInterval }: WaterChartCardProps) {
+export default function WaterChartCard({ data, chartData}: WaterChartCardProps) {
   const waterDaysLogged = data.dailyBreakdown.filter((d) => d.waterMl > 0).length;
   const maxWater = Math.max(...chartData.map((d) => d.waterMl), data.waterGoalMl);
   const waterMax = Math.max(1000, Math.ceil((maxWater * 1.12) / 500) * 500);
@@ -44,7 +43,8 @@ export default function WaterChartCard({ data, chartData, xAxisInterval }: Water
               tick={{ fontSize: 11, fill: '#737373' }}
               tickLine={false}
               axisLine={false}
-              interval={xAxisInterval}
+              interval="preserveStartEnd"
+              minTickGap={24}
             />
             <YAxis
               domain={[0, waterMax]}

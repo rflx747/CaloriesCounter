@@ -9,22 +9,20 @@ interface AnalyticsChartsProps {
   days: number;
 }
 
-export default function AnalyticsCharts({ data, days }: AnalyticsChartsProps) {
+export default function AnalyticsCharts({ data }: AnalyticsChartsProps) {
   const chartData: ChartDay[] = data.dailyBreakdown.map((d) => ({
     ...d,
     ...formatDateLabels(d.date),
   }));
 
-  const xAxisInterval = days === 30 ? 2 : days === 14 ? 1 : 0;
-
   return (
-    <>
+    <div className="space-y-6">
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <CaloriesChartCard data={data} chartData={chartData} xAxisInterval={xAxisInterval} />
+        <CaloriesChartCard data={data} chartData={chartData} />
         <MacroSplitCard data={data} />
       </section>
 
-      <WaterChartCard data={data} chartData={chartData} xAxisInterval={xAxisInterval} />
-    </>
+      <WaterChartCard data={data} chartData={chartData} />
+    </div>
   );
 }
